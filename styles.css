@@ -1,0 +1,21 @@
+/* Find highlight: first-occurrence targets of the pending f/F/t/T motion. */
+.vim-ext-find-target {
+  background-color: var(--vim-ext-find-color, #ff4fa3);
+  color: #fff;
+  border-radius: 2px;
+}
+
+/* Yank highlight: orange flash that fades out. */
+.yank-highlight {
+  background-color: rgba(255, 127, 0, 0.8);
+  animation: yank-flash 500ms ease-out forwards;
+}
+
+@keyframes yank-flash {
+  0% {
+    background-color: rgba(255, 127, 0, 0.8);
+  }
+  100% {
+    background-color: rgba(255, 127, 0, 0);
+  }
+}
