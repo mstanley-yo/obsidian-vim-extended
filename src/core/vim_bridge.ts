@@ -1,14 +1,14 @@
 import { MarkdownView, type App, type Plugin } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import type { CharMotion } from "./char_motion";
+import { CharSearchCommand } from "./char_search_command";
 import { Emitter, type Unsubscribe } from "./emitter";
-import { pendingCharMotion } from "./pending_char_motion";
 import type { VimAdapter, VimEditorView } from "./vim_types";
 
-export interface PendingCharMotionEvent {
+export interface CharSearchEvent {
   view: EditorView;
-  motion: CharMotion | null;
-  /** Document offset of the Vim cursor; only meaningful when motion is not null. */
+  /** The character of the f/F/t/T search that just ran, or null when the last command was not a char search. */
+  char: string | null;
+  /** Document offset of the Vim cursor; only meaningful when char is not null. */
   cursor: number;
 }
 
@@ -29,7 +29,8 @@ interface Attachment {
  */
 export class VimBridge {
   private readonly attachments = new Map<VimAdapter, Attachment>();
-  private readonly pendingMotion = new Emitter<PendingCharMotionEvent>();
+  private readonly charSearch = new Emitter<CharSearchEvent>();
+  private readonly charSearchCommand = new CharSearchCommand();
   private readonly yank = new Emitter<YankEvent>();
   private warned = false;
 
@@ -56,8 +57,8 @@ export class VimBridge {
     this.attachments.clear();
   }
 
-  onPendingCharMotion(listener: (e: PendingCharMotionEvent) => void): Unsubscribe {
-    return this.pendingMotion.subscribe(listener);
+  onCharSearch(listener: (e: CharSearchEvent) => void): Unsubscribe {
+    return this.charSearch.subscribe(listener);
   }
 
   onYank(listener: (e: YankEvent) => void): Unsubscribe {
@@ -82,7 +83,7 @@ export class VimBridge {
   }
 
   private attach(adapter: VimAdapter, view: VimEditorView): Attachment {
-    let lastMotion: CharMotion | null = null;
+    let lastChar: string | null = null;
     let headBeforeKey = view.state.selection.main.head;
     let keys: string[] = [];
     let commandDone = false;
@@ -93,18 +94,12 @@ export class VimBridge {
     const flush = () => {
       scheduled = false;
       if (!view.dom.isConnected) return;
-      const motion = pendingCharMotion(adapter.state.vim?.inputState?.keyBuffer ?? []);
-      if (motion !== lastMotion) {
-        lastMotion = motion;
-        this.pendingMotion.emit({
-          view,
-          motion,
-          cursor: motion ? adapter.indexFromPos(adapter.getCursor("head")) : 0,
-        });
-      }
       const completed = completedKeys;
       completedKeys = null;
-      if (completed) this.emitYankIfAny(adapter, view, completed, headBeforeKey);
+      if (completed) {
+        this.emitYankIfAny(adapter, view, completed, headBeforeKey);
+        lastChar = this.emitCharSearch(adapter, view, completed, lastChar);
+      }
     };
     const schedule = () => {
       if (scheduled) return;
@@ -138,9 +133,36 @@ export class VimBridge {
         view.contentDOM.removeEventListener("keydown", onKeydown, true);
         adapter.off("vim-keypress", onKeypress as never);
         adapter.off("vim-command-done", onCommandDone as never);
-        if (lastMotion) this.pendingMotion.emit({ view, motion: null, cursor: 0 });
+        if (lastChar !== null) this.charSearch.emit({ view, char: null, cursor: 0 });
       },
     };
+  }
+
+  private emitCharSearch(
+    adapter: VimAdapter,
+    view: EditorView,
+    keys: readonly string[],
+    previous: string | null,
+  ): string | null {
+    if (adapter.state.vim?.insertMode) return previous;
+    const char = this.charSearchCommand.isCharSearch(keys) ? this.lastSearchedChar() : null;
+    // A char search always re-emits (the cursor moved); only repeated clears are dropped.
+    if (char === null && previous === null) return previous;
+    this.charSearch.emit({
+      view,
+      char,
+      cursor: char === null ? 0 : adapter.indexFromPos(adapter.getCursor("head")),
+    });
+    return char;
+  }
+
+  private lastSearchedChar(): string | null {
+    const vim = window.CodeMirrorAdapter?.Vim;
+    if (!vim?.getVimGlobalState_) {
+      this.warnOnce("Vim.getVimGlobalState_ is missing; find highlight is inactive");
+      return null;
+    }
+    return vim.getVimGlobalState_().lastCharacterSearch?.selectedCharacter || null;
   }
 
   private emitYankIfAny(

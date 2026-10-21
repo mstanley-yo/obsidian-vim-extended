@@ -2,6 +2,9 @@
 
 Status: implemented 2026-10-21 on develop; not merged, not deployed
 
+> The find highlight part of this doc (pending-motion detection, first-occurrence targets) is superseded by
+> [find-highlight-after-search.md](find-highlight-after-search.md).
+
 ## Problem
 
 The user runs Obsidian in Vim mode (`<vault>/.obsidian/app.json`: `"vimMode": true`) and wants the nvim
@@ -211,7 +214,7 @@ tests/find_highlight_extension.test.ts        CM6 state only (EditorState, no DO
 
 | # | Question | Decision | Why |
 |---|----------|----------|-----|
-| 1 | When are find marks shown? | Only while `f/F/t/T` is pending | Matches flash.nvim; no permanent noise |
+| 1 | When are find marks shown? | ~~Only while `f/F/t/T` is pending~~ superseded by [find-highlight-after-search.md](find-highlight-after-search.md): after the target char is typed, mark every occurrence | The flash.nvim inference was wrong for the intended use (seeing where `;` jumps) |
 | 2 | `t`/`T` pink cell | The character you type (same as `f`/`F`) | Consistent with flash; it is the letter you look for |
 | 3 | Repo location | `~/projects/obsidian-vim-extended` | User choice; deploy script copies into the vault |
 | 3b | Standalone find-highlight plugin? | No, feature of `vim-extended` only | One bridge, no throwaway migration |

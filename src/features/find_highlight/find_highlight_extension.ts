@@ -1,38 +1,48 @@
-import { StateEffect, StateField, type Extension } from "@codemirror/state";
+import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
-import type { CharMotion } from "../../core/char_motion";
 import { FindTargetFinder } from "./find_target_finder";
 
-export interface PendingFind {
-  motion: CharMotion;
+export interface CharSearch {
+  char: string;
   /** Document offset of the Vim cursor. */
   cursor: number;
 }
 
-export const setPendingFind = StateEffect.define<PendingFind | null>();
+export const setCharSearch = StateEffect.define<CharSearch | null>();
 
+interface FindMarks {
+  decorations: DecorationSet;
+  /** Line the marks were built for; they are dropped when the selection leaves it. */
+  lineNumber: number;
+}
+
+const NO_MARKS: FindMarks = { decorations: Decoration.none, lineNumber: -1 };
 const finder = new FindTargetFinder();
 const targetMark = Decoration.mark({ class: "vim-ext-find-target" });
 
-function buildDecorations(doc: EditorView["state"]["doc"], pending: PendingFind): DecorationSet {
-  if (pending.cursor < 0 || pending.cursor > doc.length) return Decoration.none;
-  const line = doc.lineAt(pending.cursor);
-  const ranges = finder.find(line.text, pending.cursor - line.from, pending.motion);
-  return Decoration.set(ranges.map((r) => targetMark.range(line.from + r.from, line.from + r.to)));
+function buildMarks(state: EditorState, search: CharSearch): FindMarks {
+  if (search.cursor < 0 || search.cursor > state.doc.length) return NO_MARKS;
+  const line = state.doc.lineAt(search.cursor);
+  const ranges = finder.find(line.text, search.cursor - line.from, search.char);
+  return {
+    decorations: Decoration.set(ranges.map((r) => targetMark.range(line.from + r.from, line.from + r.to))),
+    lineNumber: line.number,
+  };
 }
 
-const findTargetField = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
+const findTargetField = StateField.define<FindMarks>({
+  create: () => NO_MARKS,
   update(value, tr) {
     for (const effect of tr.effects) {
-      if (effect.is(setPendingFind)) {
-        return effect.value ? buildDecorations(tr.state.doc, effect.value) : Decoration.none;
-      }
+      if (effect.is(setCharSearch)) return effect.value ? buildMarks(tr.state, effect.value) : NO_MARKS;
     }
-    // Marks are only valid for the cursor/document they were computed for.
-    return tr.docChanged || tr.selection ? Decoration.none : value;
+    if (tr.docChanged) return NO_MARKS;
+    if (tr.selection && tr.state.doc.lineAt(tr.state.selection.main.head).number !== value.lineNumber) {
+      return NO_MARKS;
+    }
+    return value;
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => EditorView.decorations.from(field, (marks) => marks.decorations),
 });
 
 export function findHighlightExtension(): Extension {

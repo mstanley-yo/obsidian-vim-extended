@@ -11,15 +11,12 @@ export interface VimRegister {
 
 export interface VimApi {
   getRegisterController(): { getRegister(name: string): VimRegister | undefined };
-}
-
-export interface VimInputState {
-  keyBuffer: string[];
+  /** Underscore API, but it is the only place Vim keeps the last f/F/t/T target. */
+  getVimGlobalState_?(): { lastCharacterSearch?: { selectedCharacter?: string } };
 }
 
 export interface VimState {
   insertMode: boolean;
-  inputState?: VimInputState;
 }
 
 /** The CM5-style adapter Obsidian attaches to every vim-enabled editor as `EditorView.cm`. */

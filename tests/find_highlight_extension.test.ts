@@ -1,46 +1,48 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
-import { findHighlightExtension, setPendingFind } from "../src/features/find_highlight/find_highlight_extension";
+import { findHighlightExtension, setCharSearch } from "../src/features/find_highlight/find_highlight_extension";
 
 function marked(state: EditorState): string[] {
   const out: string[] = [];
   for (const source of state.facet(EditorView.decorations)) {
-    const set = typeof source === "function" ? null : source;
-    set?.between(0, state.doc.length, (from, to) => {
-      out.push(state.sliceDoc(from, to));
+    if (typeof source === "function") continue;
+    source.between(0, state.doc.length, (from, to) => {
+      out.push(`${from}:${state.sliceDoc(from, to)}`);
     });
   }
   return out;
 }
 
-const base = () => EditorState.create({ doc: "hello world\nsecond line", extensions: [findHighlightExtension()] });
+const base = () =>
+  EditorState.create({ doc: "foo boo\nxoxo", extensions: [findHighlightExtension()] });
+const searched = () => base().update({ effects: setCharSearch.of({ char: "o", cursor: 1 }) }).state;
 
 describe("findHighlightExtension", () => {
-  it("marks targets only on the cursor line", () => {
-    const state = base().update({ effects: setPendingFind.of({ motion: "f", cursor: 0 }) }).state;
-    expect(marked(state)).toEqual(["e", "l", "o", "w", "r", "d"]);
+  it("marks every searched char on the cursor line except the cursor cell", () => {
+    expect(marked(searched())).toEqual(["2:o", "5:o", "6:o"]);
   });
 
-  it("F marks the left side only", () => {
-    const state = base().update({ effects: setPendingFind.of({ motion: "F", cursor: 5 }) }).state;
-    expect(marked(state)).toEqual(["h", "e", "l", "o"]);
+  it("uses the line of the cursor, not other lines", () => {
+    const state = base().update({ effects: setCharSearch.of({ char: "o", cursor: 9 }) }).state;
+    expect(marked(state)).toEqual(["11:o"]);
   });
 
   it("clears on a null effect", () => {
-    let state = base().update({ effects: setPendingFind.of({ motion: "f", cursor: 0 }) }).state;
-    state = state.update({ effects: setPendingFind.of(null) }).state;
-    expect(marked(state)).toEqual([]);
+    expect(marked(searched().update({ effects: setCharSearch.of(null) }).state)).toEqual([]);
   });
 
-  it("clears when the selection or document changes", () => {
-    const pending = base().update({ effects: setPendingFind.of({ motion: "f", cursor: 0 }) }).state;
-    expect(marked(pending.update({ selection: { anchor: 3 } }).state)).toEqual([]);
-    expect(marked(pending.update({ changes: { from: 0, insert: "x" } }).state)).toEqual([]);
+  it("clears when the document changes", () => {
+    expect(marked(searched().update({ changes: { from: 0, insert: "x" } }).state)).toEqual([]);
+  });
+
+  it("keeps the marks while the selection stays on the line and clears when it leaves", () => {
+    expect(marked(searched().update({ selection: { anchor: 4 } }).state)).toEqual(["2:o", "5:o", "6:o"]);
+    expect(marked(searched().update({ selection: { anchor: 9 } }).state)).toEqual([]);
   });
 
   it("ignores a cursor outside the document", () => {
-    const state = base().update({ effects: setPendingFind.of({ motion: "f", cursor: 999 }) }).state;
+    const state = base().update({ effects: setCharSearch.of({ char: "o", cursor: 999 }) }).state;
     expect(marked(state)).toEqual([]);
   });
 });
