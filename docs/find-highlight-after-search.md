@@ -67,7 +67,11 @@ FindHighlightFeature  --subscribes-->  VimBridge.onCharSearch({view, char|null, 
 - **FindHighlightFeature**: subscribes and dispatches the effect. Unchanged shape.
 - Removed (now dead): `core/char_motion.ts`, `core/pending_char_motion.ts`, the pending-state code in the
   bridge, the pending effect/`PendingFind` type and their tests.
-- Styling unchanged (`.vim-ext-find-target`, pink).
+- Styling: `.vim-ext-find-target` (pink). While marks are showing the extension adds the class
+  `vim-ext-find-active` to the editor (via `EditorView.editorAttributes`, derived from the same field, so
+  it follows the marks' lifetime exactly) and `styles.css` sets `animation: none !important` on
+  `.cm-cursorLayer` so the cursor stops blinking (Obsidian's Vim cursor layer is a `cm-cursorLayer`
+  animated by `cm-blink`). Always on with the feature; no separate setting.
 
 ### State, failure
 

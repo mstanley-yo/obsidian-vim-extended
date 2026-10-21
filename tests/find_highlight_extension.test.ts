@@ -41,6 +41,16 @@ describe("findHighlightExtension", () => {
     expect(marked(searched().update({ selection: { anchor: 9 } }).state)).toEqual([]);
   });
 
+  it("adds the vim-ext-find-active editor class exactly while marks are active", () => {
+    const classes = (state: EditorState) =>
+      state.facet(EditorView.editorAttributes).map((a) => (typeof a === "function" ? {} : a).class);
+    expect(classes(base())).not.toContain("vim-ext-find-active");
+    expect(classes(searched())).toContain("vim-ext-find-active");
+    expect(classes(searched().update({ effects: setCharSearch.of(null) }).state)).not.toContain(
+      "vim-ext-find-active",
+    );
+  });
+
   it("ignores a cursor outside the document", () => {
     const state = base().update({ effects: setCharSearch.of({ char: "o", cursor: 999 }) }).state;
     expect(marked(state)).toEqual([]);

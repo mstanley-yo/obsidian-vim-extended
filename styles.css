@@ -5,6 +5,11 @@
   border-radius: 2px;
 }
 
+/* Keep the cursor solid while the find marks are showing, so ; and , are easy to follow. */
+.cm-editor.vim-ext-find-active .cm-cursorLayer {
+  animation: none !important;
+}
+
 /* Yank highlight: orange flash that fades out. */
 .yank-highlight {
   background-color: rgba(255, 127, 0, 0.8);

@@ -42,7 +42,13 @@ const findTargetField = StateField.define<FindMarks>({
     }
     return value;
   },
-  provide: (field) => EditorView.decorations.from(field, (marks) => marks.decorations),
+  provide: (field) => [
+    EditorView.decorations.from(field, (marks) => marks.decorations),
+    // Lets styles.css stop the cursor blinking while the marks are showing.
+    EditorView.editorAttributes.from(field, (marks): Record<string, string> =>
+      marks.lineNumber === NO_MARKS.lineNumber ? {} : { class: "vim-ext-find-active" },
+    ),
+  ],
 });
 
 export function findHighlightExtension(): Extension {
