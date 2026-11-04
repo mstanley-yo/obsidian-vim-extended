@@ -1,6 +1,9 @@
 # obsidian-vim-extended (find highlight + relative line numbers + yank highlight)
 
-Status: ready for implementation (all questions resolved).
+Status: implemented 2026-10-21 on develop; not merged, not deployed
+
+> The find highlight part of this doc (pending-motion detection, first-occurrence targets) is superseded by
+> [find-highlight-after-search.md](find-highlight-after-search.md).
 
 ## Problem
 
@@ -29,7 +32,7 @@ Facts found that shape the work:
   (`main.js:44-56`), which highlights the wrong occurrence when the text repeats.
 - Relative line numbers shows the **absolute** number on the cursor line and distance elsewhere
   (`main.js:117`); it hides Obsidian's own gutter with a `display:none !important` base theme.
-- Obsidian 1.12.7 (CodeMirror 6 editor, `@replit/codemirror-vim` exposed through the CM5-style adapter at
+- Obsidian installer is 1.12.7 but the running app is the self-updated `obsidian-1.14.4.asar` (CodeMirror 6 editor, `@replit/codemirror-vim` exposed through the CM5-style adapter at
   `view.editor.cm.cm`).
 
 ## Requirement
@@ -211,7 +214,7 @@ tests/find_highlight_extension.test.ts        CM6 state only (EditorState, no DO
 
 | # | Question | Decision | Why |
 |---|----------|----------|-----|
-| 1 | When are find marks shown? | Only while `f/F/t/T` is pending | Matches flash.nvim; no permanent noise |
+| 1 | When are find marks shown? | ~~Only while `f/F/t/T` is pending~~ superseded by [find-highlight-after-search.md](find-highlight-after-search.md): after the target char is typed, mark every occurrence | The flash.nvim inference was wrong for the intended use (seeing where `;` jumps) |
 | 2 | `t`/`T` pink cell | The character you type (same as `f`/`F`) | Consistent with flash; it is the letter you look for |
 | 3 | Repo location | `~/projects/obsidian-vim-extended` | User choice; deploy script copies into the vault |
 | 3b | Standalone find-highlight plugin? | No, feature of `vim-extended` only | One bridge, no throwaway migration |
@@ -220,6 +223,36 @@ tests/find_highlight_extension.test.ts        CM6 state only (EditorState, no DO
 Consequence of Decision 3: the "plugin folder" `~/.obsidian/plugins` is only touched at retirement time
 (deleting the two mirror folders, a user step), never by the build.
 
-## Open questions
+## Implementation notes (deviations and spike results)
 
-None.
+Spike result (run against `@replit/codemirror-vim` 6.2.1 source and the real engine in
+`tests/vim_pending_integration.test.ts`; Obsidian 1.14.4 embeds the same adapter, seen in its `app.asar`):
+
+- A pending `f/F/t/T` (also `2f`, `df`, `ct`, visual `vf`) leaves `cm.state.vim.inputState.keyBuffer`
+  ending in that key; the buffer is emptied when the target char arrives; `Esc` clears it through
+  `clearInputState`, which signals `vim-command-done`. `vim-keypress` is signalled after Vim handled the
+  key, so state is already current. The bridge still reads state in a microtask to avoid dispatching inside
+  Vim's `cm.operation`.
+- `EditorView.cm` is the adapter; `getCursor("head")` + `indexFromPos` give the Vim cursor offset (in visual
+  mode this differs from the CM selection head, hence it is used for find targets).
+- **Yank range is not exposed** (the `yank` operator receives it but the operator table is private; wrapping it
+  would mean re-implementing core Vim). Decision 4 fallback applies, improved: the bridge records the
+  selection head on `keydown` (capture phase) and `YankRangeLocator` picks the occurrence nearest to that
+  pre-command head, measured to the occurrence interval, instead of nearest to the post-yank cursor.
+  Yank detection also ignores insert mode and reads the unnamed register `"` (as the old plugin effectively did).
+
+Deviations from the draft design:
+
+- Dropped `core/vim_mode_field.ts` and `onModeChange`: marks exist only while a motion is pending, and every
+  way out of Vim states clears the pending buffer, so mode tracking is unnecessary.
+- Added `core/char_motion.ts`, `core/pending_char_motion.ts` (pure keyBuffer -> motion), `core/emitter.ts`,
+  `core/text_range.ts`, `yank_range_locator.ts` (own class file) and `tests/pending_char_motion.test.ts`,
+  `tests/yank_range_locator.test.ts`, `tests/vim_pending_integration.test.ts`.
+- Feature toggles re-apply by mutating the registered extension array and `workspace.updateOptions()`, not
+  Compartments.
+- Relative gutter: the old no-op `ViewPlugin` is replaced by the gutter's own `lineMarkerChange`
+  (selection/viewport changes).
+- Yank flash highlights the yanked text without its trailing newline (the old plugin extended one char past it).
+- Counts (`2fx`) are not modelled: the marks show first occurrences, the count target is not marked specially.
+- Not live-verified in Obsidian (cannot be driven headlessly here): the bridge's adapter discovery and the CSS.
+  The manual checklist in the README covers it.

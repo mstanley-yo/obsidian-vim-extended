@@ -1,0 +1,60 @@
+import type { EditorView } from "@codemirror/view";
+
+export interface VimPosition {
+  line: number;
+  ch: number;
+}
+
+export interface VimRegister {
+  toString(): string;
+}
+
+/** Arguments the engine passes to a motion; `till` is ours (the engine ignores unknown keys). */
+export interface CharMotionArgs {
+  forward: boolean;
+  inclusive?: boolean;
+  /** Count typed before the motion. */
+  repeat?: number;
+  selectedCharacter?: string;
+  /** ; and , (set by our mapping). */
+  repeatLast?: boolean;
+  /** t/T (set by our mapping). */
+  till?: boolean;
+}
+
+export interface LastCharacterSearch {
+  /** 0 for f/F; -1 for t (forward) and 1 for T (backward), as the engine records it. */
+  increment: number;
+  forward: boolean;
+  selectedCharacter: string;
+}
+
+export interface VimApi {
+  getRegisterController(): { getRegister(name: string): VimRegister | undefined };
+  /** Underscore API, but it is the only place Vim keeps the last f/F/t/T target. */
+  getVimGlobalState_?(): { lastCharacterSearch: LastCharacterSearch };
+  defineMotion?(name: string, fn: (cm: VimAdapter, head: VimPosition, args: CharMotionArgs) => VimPosition): void;
+  mapCommand?(keys: string, type: "motion", name: string, args: CharMotionArgs): void;
+}
+
+export interface VimState {
+  insertMode: boolean;
+}
+
+/** The CM5-style adapter Obsidian attaches to every vim-enabled editor as `EditorView.cm`. */
+export interface VimAdapter {
+  on(event: string, handler: (...args: never[]) => void): void;
+  off(event: string, handler: (...args: never[]) => void): void;
+  getCursor(which?: string): VimPosition;
+  indexFromPos(pos: VimPosition): number;
+  posFromIndex(offset: number): VimPosition;
+  state: { vim?: VimState };
+}
+
+export type VimEditorView = EditorView & { cm?: VimAdapter };
+
+declare global {
+  interface Window {
+    CodeMirrorAdapter?: { Vim?: VimApi };
+  }
+}
