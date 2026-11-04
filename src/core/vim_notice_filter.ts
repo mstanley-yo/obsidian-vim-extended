@@ -3,17 +3,28 @@ import type { VimAdapter } from "./vim_types";
 
 type OpenNotification = NonNullable<VimAdapter["openNotification"]>;
 
+/** How a matching notice is shown: not at all, or as normal text instead of Vim's red. */
+export type NoticeLook = "hidden" | "plain";
+
+const PLAIN_COLOR = "var(--text-normal)";
+
+interface Rule {
+  pattern: RegExp;
+  look: NoticeLook;
+}
+
 /**
- * Drops Vim notices whose text matches a registered pattern. Obsidian's Vim engine shows every notice
- * through the adapter's openNotification, so wrapping that call stops the notice before it is drawn.
+ * Changes Vim notices whose text matches a registered pattern. Obsidian's Vim engine shows every notice
+ * through the adapter's openNotification, so wrapping that call changes the notice before it is drawn.
  */
 export class VimNoticeFilter {
-  private readonly patterns = new Set<RegExp>();
+  private readonly rules = new Set<Rule>();
 
-  add(pattern: RegExp): Unsubscribe {
-    this.patterns.add(pattern);
+  add(pattern: RegExp, look: NoticeLook): Unsubscribe {
+    const rule: Rule = { pattern, look };
+    this.rules.add(rule);
     return () => {
-      this.patterns.delete(pattern);
+      this.rules.delete(rule);
     };
   }
 
@@ -21,7 +32,9 @@ export class VimNoticeFilter {
   wrap(adapter: VimAdapter): () => void {
     const original: OpenNotification | undefined = adapter.openNotification;
     adapter.openNotification = (template, options) => {
-      if (this.matches(template)) return () => {};
+      const look = this.lookFor(template);
+      if (look === "hidden") return () => {};
+      if (look === "plain" && typeof template !== "string") template.style.color = PLAIN_COLOR;
       return original ? original.call(adapter, template, options) : () => {};
     };
     return () => {
@@ -29,11 +42,11 @@ export class VimNoticeFilter {
     };
   }
 
-  private matches(template: HTMLElement | string): boolean {
+  private lookFor(template: HTMLElement | string): NoticeLook | null {
     const text = typeof template === "string" ? template : (template.textContent ?? "");
-    for (const pattern of this.patterns) {
-      if (pattern.test(text)) return true;
+    for (const rule of this.rules) {
+      if (rule.pattern.test(text)) return rule.look;
     }
-    return false;
+    return null;
   }
 }

@@ -6,7 +6,7 @@ import type { CharSearchResolver } from "./char_search_request";
 import { Emitter, type Unsubscribe } from "./emitter";
 import { LineCharSearch } from "./line_char_search";
 import { VimCharSearchMotions } from "./vim_char_search_motions";
-import { VimNoticeFilter } from "./vim_notice_filter";
+import { VimNoticeFilter, type NoticeLook } from "./vim_notice_filter";
 import type { VimAdapter, VimEditorView } from "./vim_types";
 
 export interface CharSearchEvent {
@@ -95,9 +95,12 @@ export class VimBridge {
     return this.charSearch.subscribe(listener);
   }
 
-  /** Drops Vim notices whose text matches `pattern` (for example "3 lines yanked") before they are shown. */
-  suppressNotices(pattern: RegExp): Unsubscribe {
-    return this.notices.add(pattern);
+  /**
+   * Changes Vim notices whose text matches `pattern` (for example "3 lines yanked") before they are shown:
+   * "hidden" drops them, "plain" keeps them in the normal text colour instead of Vim's red.
+   */
+  styleNotices(pattern: RegExp, look: NoticeLook): Unsubscribe {
+    return this.notices.add(pattern, look);
   }
 
   onYank(listener: (e: YankEvent) => void): Unsubscribe {
