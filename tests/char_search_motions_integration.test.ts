@@ -93,6 +93,17 @@ describe("page-wide char search in the real Vim engine", () => {
     expect(doc()).toBe("\ne-f");
   });
 
+  it("fk reaches a capital K on another line, and ; repeats across both cases", () => {
+    // "a-b\nc-K\ne-k": K at 6, k at 10
+    const { keys, head } = setup("a-b\nc-K\ne-k");
+    keys("f", "k");
+    expect(head()).toBe(6);
+    keys(";");
+    expect(head()).toBe(10);
+    keys(",");
+    expect(head()).toBe(6);
+  });
+
   it("a match off the page does not move the cursor", () => {
     const { keys, head } = setup(DOC);
     resolver = () => null;
