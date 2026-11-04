@@ -28,7 +28,8 @@ describe("VimCharSearchMotions position mapping", () => {
       mapCommand: () => {},
       getVimGlobalState_: () => ({ lastCharacterSearch: { increment: 0, forward: true, selectedCharacter: "" } }),
     } as unknown as VimApi;
-    const view = { state: EditorState.create({ doc: doc.toString() }) } as never;
+    // A detached editor: the caret correction must not run for it.
+    const view = { state: EditorState.create({ doc: doc.toString() }), dom: { isConnected: false } } as never;
     const cm = {
       indexFromPos: () => 0,
       posFromIndex: () => ({ line: 0, ch: 0 }),

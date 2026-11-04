@@ -39,7 +39,11 @@ function setup(doc: string, cursorMovesBackOnce: boolean) {
   return { keys, head: () => view!.state.selection.main.head, doc: () => view!.state.doc.toString() };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+// The correction runs in a microtask; a real timer would also let jsdom run CodeMirror measurement after destroy.
+const settle = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
 
 afterEach(() => {
   if (view) views.delete(getCM(view) as unknown as VimAdapter);
