@@ -1,7 +1,10 @@
 import { MarkdownView, type App, type Plugin } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { CharSearchCommand } from "./char_search_command";
+import type { CharSearchResolver } from "./char_search_request";
 import { Emitter, type Unsubscribe } from "./emitter";
+import { LineCharSearch } from "./line_char_search";
+import { VimCharSearchMotions } from "./vim_char_search_motions";
 import type { VimAdapter, VimEditorView } from "./vim_types";
 
 export interface CharSearchEvent {
@@ -32,6 +35,14 @@ export class VimBridge {
   private readonly charSearch = new Emitter<CharSearchEvent>();
   private readonly charSearchCommand = new CharSearchCommand();
   private readonly yank = new Emitter<YankEvent>();
+  private readonly views = new WeakMap<VimAdapter, EditorView>();
+  private readonly lineCharSearch = new LineCharSearch();
+  private readonly charMotions = new VimCharSearchMotions(
+    (cm) => this.views.get(cm) ?? null,
+    () => this.charSearchResolver,
+  );
+  private charSearchResolver: CharSearchResolver = (request) => this.lineCharSearch.resolve(request);
+  private charSearchInstalled = false;
   private warned = false;
 
   constructor(
@@ -55,6 +66,26 @@ export class VimBridge {
   stop(): void {
     for (const attachment of this.attachments.values()) attachment.detach();
     this.attachments.clear();
+    this.charSearchResolver = (request) => this.lineCharSearch.resolve(request);
+  }
+
+  /**
+   * Makes f/F/t/T/;/, search with `resolver` instead of the cursor line. Unsubscribing restores
+   * Vim's line-bound search. The engine mappings stay installed; they fall back to the line.
+   */
+  registerCharSearch(resolver: CharSearchResolver): Unsubscribe {
+    if (!this.charSearchInstalled) {
+      const vim = window.CodeMirrorAdapter?.Vim;
+      if (!vim || !this.charMotions.install(vim)) {
+        this.warnOnce("Vim motion API is missing; char search stays on the line");
+        return () => {};
+      }
+      this.charSearchInstalled = true;
+    }
+    this.charSearchResolver = resolver;
+    return () => {
+      this.charSearchResolver = (request) => this.lineCharSearch.resolve(request);
+    };
   }
 
   onCharSearch(listener: (e: CharSearchEvent) => void): Unsubscribe {
@@ -83,6 +114,7 @@ export class VimBridge {
   }
 
   private attach(adapter: VimAdapter, view: VimEditorView): Attachment {
+    this.views.set(adapter, view);
     let lastChar: string | null = null;
     let headBeforeKey = view.state.selection.main.head;
     let keys: string[] = [];

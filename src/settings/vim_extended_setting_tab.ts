@@ -5,7 +5,11 @@ import type { VimExtendedSettings } from "./vim_extended_settings";
 const LABELS: Record<FeatureId, { name: string; desc: string }> = {
   findHighlight: {
     name: "Find highlight",
-    desc: "After f, F, t or T, mark in pink the characters the motion can jump to.",
+    desc: "After f, F, t or T, mark in pink every matching character on screen.",
+  },
+  pageCharSearch: {
+    name: "Page-wide f, F, t, T, ; and ,",
+    desc: "Search the characters on screen, not only the cursor line. Off restores Vim's line-bound search.",
   },
   relativeLineNumbers: {
     name: "Relative line numbers",

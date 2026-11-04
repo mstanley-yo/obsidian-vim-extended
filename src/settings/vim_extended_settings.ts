@@ -4,6 +4,7 @@ export type VimExtendedSettings = Record<FeatureId, boolean>;
 
 export const DEFAULT_SETTINGS: VimExtendedSettings = {
   findHighlight: true,
+  pageCharSearch: true,
   relativeLineNumbers: true,
   yankHighlight: true,
 };
