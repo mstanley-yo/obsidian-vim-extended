@@ -4,6 +4,7 @@ Obsidian plugin (id `vim-extended`) with three Vim features, each switchable in 
 
 - **Find highlight** - after a character search (`fo`, `Fo`, `to`, `To`, also with counts/operators), every `o` on screen is marked in pink so you can see where `f`, `;` and `,` can reach. Marks stay while you keep using `fFtT ; ,` and clear on any other command, edit, or when you leave the line. Pressing `f` alone shows nothing. Override the colour with `--vim-ext-find-color` in a CSS snippet.
 - **Page-wide f, F, t, T, ; and ,** - the character search looks at the characters on screen, not only the cursor line. Counts, operators (`dfo`, `d;`) and visual mode use it too. Off restores Vim's line-bound search. Design: [docs/page-wide-char-search.md](docs/page-wide-char-search.md).
+- **Fence selection** - in visual mode, `g`` puts a ``` line above and below a multi-line selection (indentation copied from the first line); on a single line it wraps the selection in single backticks. Replaces the visual `g`` line in `.obsidian.vimrc`. Design: [docs/fence-selection.md](docs/fence-selection.md).
 - **Relative line numbers** - Vim style gutter: absolute number on the cursor line, distance elsewhere.
 - **Yank highlight** - orange flash on yanked text.
 
@@ -30,4 +31,5 @@ Set `VIM_EXTENDED_DEPLOY_DIR` to deploy into another vault. Reload Obsidian (or 
 5. Each feature toggle takes effect without a reload; relative numbers and yank flash look like the old plugins.
 6. `f` and `F` onto a character right after an inline-code backtick land on the character, not the backtick; `t`/`T` still stop on the backtick, one before the match.
 7. `fk` reaches both `K` and `k`, and the pink marks show both; `fK` does the same; `;` / `,` keep both cases; accented letters stay exact (`fé` does not reach `É`).
-8. The old `relative-line-numbers` and `yank-highlight` plugins are disabled (they would double the gutter and the flash).
+8. Visual `g`` on two or more lines puts ``` lines above and below the block, and the cursor lands on the first line inside it; on one line it wraps the selection in backticks; Ctrl+V blocks get one fence. Remove the visual `vnoremap g`` line from `.obsidian.vimrc` first.
+9. The old `relative-line-numbers` and `yank-highlight` plugins are disabled (they would double the gutter and the flash).
