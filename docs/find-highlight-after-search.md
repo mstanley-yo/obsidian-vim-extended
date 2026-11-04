@@ -61,7 +61,7 @@ FindHighlightFeature  --subscribes-->  VimBridge.onCharSearch({view, char|null, 
 - **CharSearchCommand** (`core/char_search_command.ts`, pure): the key-sequence predicate above.
 - **FindTargetFinder** (pure): `find(lineText, cursorCol, char): TextRange[]` returns all occurrences of
   `char` on the line except the one at `cursorCol`. Whole-code-point matching (a searched emoji is two UTF-16
-  units); case-sensitive.
+  units). Case: superseded by docs/case-insensitive-char-search.md (ASCII letters match in either case).
 - **findHighlightExtension**: effect `setCharSearch: {char, cursor} | null`; builds the decorations for
   the cursor line from the post-edit document. Field clears on `docChanged`, and on a selection change
   whose head is on another line than the one it was built for (mouse click). Selection changes that stay on

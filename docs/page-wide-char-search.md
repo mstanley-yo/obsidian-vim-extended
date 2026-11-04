@@ -91,7 +91,7 @@ to that is not verified, so turning the feature off replaces the resolver with a
 
 - `CharOccurrenceFinder` (pure): `find(segments: Array<{ from: number; text: string }>, char): number[]`
   returns the absolute offsets of every occurrence of `char`, in ascending order, whole code points only
-  (a surrogate pair is one character), case-sensitive, whitespace included (same rule as the find highlight).
+  (a surrogate pair is one character), whitespace included (same rule as the find highlight). ASCII letters match in either case since docs/case-insensitive-char-search.md; this line was case-sensitive before.
   The feature gives it one segment per visible range (`doc.sliceString(range.from, range.to)` with
   `range.from` as the base), so segments never overlap.
 - `CharSearchTarget` (pure): `select(offsets, cursor, { forward, till, count }): number | null`
