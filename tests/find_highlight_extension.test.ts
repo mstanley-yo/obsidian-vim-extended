@@ -1,58 +1,73 @@
+// @vitest-environment jsdom
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { findHighlightExtension, setCharSearch } from "../src/features/find_highlight/find_highlight_extension";
 
-function marked(state: EditorState): string[] {
-  const out: string[] = [];
-  for (const source of state.facet(EditorView.decorations)) {
-    if (typeof source === "function") continue;
-    source.between(0, state.doc.length, (from, to) => {
-      out.push(`${from}:${state.sliceDoc(from, to)}`);
-    });
-  }
-  return out;
+let view: EditorView | null = null;
+
+function setup(doc: string) {
+  view = new EditorView({ state: EditorState.create({ doc, extensions: [findHighlightExtension()] }), parent: document.body });
+  const v = view;
+  return {
+    view: v,
+    search: (char: string, cursor: number) => v.dispatch({ effects: setCharSearch.of({ char, cursor }) }),
+    marks: () => Array.from(v.contentDOM.querySelectorAll(".vim-ext-find-target")).map((el) => el.textContent),
+    active: () => v.dom.classList.contains("vim-ext-find-active"),
+    select: (anchor: number) => v.dispatch({ selection: { anchor } }),
+  };
 }
 
-const base = () =>
-  EditorState.create({ doc: "foo boo\nxoxo", extensions: [findHighlightExtension()] });
-const searched = () => base().update({ effects: setCharSearch.of({ char: "o", cursor: 1 }) }).state;
+afterEach(() => {
+  view?.destroy();
+  view = null;
+});
+
+// "foo boo\nxoxo": o at 1,2,5,6 (line 1) and 9,11 (line 2)
+const DOC = "foo boo\nxoxo";
 
 describe("findHighlightExtension", () => {
-  it("marks every searched char on the cursor line except the cursor cell", () => {
-    expect(marked(searched())).toEqual(["2:o", "5:o", "6:o"]);
+  it("marks every occurrence on screen except the cursor cell, across lines", () => {
+    const t = setup(DOC);
+    t.search("o", 1);
+    expect(t.marks()).toEqual(["o", "o", "o", "o", "o"]);
+    expect(t.active()).toBe(true);
   });
 
-  it("uses the line of the cursor, not other lines", () => {
-    const state = base().update({ effects: setCharSearch.of({ char: "o", cursor: 9 }) }).state;
-    expect(marked(state)).toEqual(["11:o"]);
+  it("marks nothing when the cursor cell is the only match", () => {
+    const t = setup("abc\ndef");
+    t.search("a", 0);
+    expect(t.marks()).toEqual([]);
   });
 
   it("clears on a null effect", () => {
-    expect(marked(searched().update({ effects: setCharSearch.of(null) }).state)).toEqual([]);
+    const t = setup(DOC);
+    t.search("o", 1);
+    t.view.dispatch({ effects: setCharSearch.of(null) });
+    expect(t.marks()).toEqual([]);
+    expect(t.active()).toBe(false);
   });
 
   it("clears when the document changes", () => {
-    expect(marked(searched().update({ changes: { from: 0, insert: "x" } }).state)).toEqual([]);
+    const t = setup(DOC);
+    t.search("o", 1);
+    t.view.dispatch({ changes: { from: 0, insert: "x" } });
+    expect(t.marks()).toEqual([]);
   });
 
-  it("keeps the marks while the selection stays on the line and clears when it leaves", () => {
-    expect(marked(searched().update({ selection: { anchor: 4 } }).state)).toEqual(["2:o", "5:o", "6:o"]);
-    expect(marked(searched().update({ selection: { anchor: 9 } }).state)).toEqual([]);
-  });
-
-  it("adds the vim-ext-find-active editor class exactly while marks are active", () => {
-    const classes = (state: EditorState) =>
-      state.facet(EditorView.editorAttributes).map((a) => (typeof a === "function" ? {} : a).class);
-    expect(classes(base())).not.toContain("vim-ext-find-active");
-    expect(classes(searched())).toContain("vim-ext-find-active");
-    expect(classes(searched().update({ effects: setCharSearch.of(null) }).state)).not.toContain(
-      "vim-ext-find-active",
-    );
+  it("keeps the marks while the selection stays on the search line, and clears when it leaves", () => {
+    const t = setup(DOC);
+    t.search("o", 1);
+    t.select(4);
+    expect(t.marks()).toHaveLength(5);
+    t.select(9);
+    expect(t.marks()).toEqual([]);
   });
 
   it("ignores a cursor outside the document", () => {
-    const state = base().update({ effects: setCharSearch.of({ char: "o", cursor: 999 }) }).state;
-    expect(marked(state)).toEqual([]);
+    const t = setup(DOC);
+    t.search("o", 999);
+    expect(t.marks()).toEqual([]);
+    expect(t.active()).toBe(false);
   });
 });

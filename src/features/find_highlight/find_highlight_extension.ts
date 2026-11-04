@@ -1,6 +1,6 @@
-import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
-import { FindTargetFinder } from "./find_target_finder";
+import { StateEffect, StateField, type Extension } from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { CharOccurrenceFinder, type TextSegment } from "../../core/char_occurrence_finder";
 
 export interface CharSearch {
   char: string;
@@ -10,47 +10,74 @@ export interface CharSearch {
 
 export const setCharSearch = StateEffect.define<CharSearch | null>();
 
-interface FindMarks {
-  decorations: DecorationSet;
-  /** Line the marks were built for; they are dropped when the selection leaves it. */
-  lineNumber: number;
+interface ActiveSearch {
+  char: string;
+  cursor: number;
+  /** Line of the cursor when the search ran; the marks go when the selection leaves it. */
+  line: number;
 }
 
-const NO_MARKS: FindMarks = { decorations: Decoration.none, lineNumber: -1 };
-const finder = new FindTargetFinder();
-const targetMark = Decoration.mark({ class: "vim-ext-find-target" });
-
-function buildMarks(state: EditorState, search: CharSearch): FindMarks {
-  if (search.cursor < 0 || search.cursor > state.doc.length) return NO_MARKS;
-  const line = state.doc.lineAt(search.cursor);
-  const ranges = finder.find(line.text, search.cursor - line.from, search.char);
-  return {
-    decorations: Decoration.set(ranges.map((r) => targetMark.range(line.from + r.from, line.from + r.to))),
-    lineNumber: line.number,
-  };
-}
-
-const findTargetField = StateField.define<FindMarks>({
-  create: () => NO_MARKS,
+const searchField = StateField.define<ActiveSearch | null>({
+  create: () => null,
   update(value, tr) {
     for (const effect of tr.effects) {
-      if (effect.is(setCharSearch)) return effect.value ? buildMarks(tr.state, effect.value) : NO_MARKS;
+      if (effect.is(setCharSearch)) return effect.value ? activate(tr.state, effect.value) : null;
     }
-    if (tr.docChanged) return NO_MARKS;
-    if (tr.selection && tr.state.doc.lineAt(tr.state.selection.main.head).number !== value.lineNumber) {
-      return NO_MARKS;
+    if (tr.docChanged) return null;
+    if (tr.selection && value && tr.state.doc.lineAt(tr.state.selection.main.head).number !== value.line) {
+      return null;
     }
     return value;
   },
-  provide: (field) => [
-    EditorView.decorations.from(field, (marks) => marks.decorations),
+  provide: (field) =>
     // Lets styles.css stop the cursor blinking while the marks are showing.
-    EditorView.editorAttributes.from(field, (marks): Record<string, string> =>
-      marks.lineNumber === NO_MARKS.lineNumber ? {} : { class: "vim-ext-find-active" },
+    EditorView.editorAttributes.from(field, (search): Record<string, string> =>
+      search ? { class: "vim-ext-find-active" } : {},
     ),
-  ],
 });
 
+function activate(state: EditorView["state"], search: CharSearch): ActiveSearch | null {
+  if (search.cursor < 0 || search.cursor > state.doc.length) return null;
+  return { char: search.char, cursor: search.cursor, line: state.doc.lineAt(search.cursor).number };
+}
+
+const finder = new CharOccurrenceFinder();
+const targetMark = Decoration.mark({ class: "vim-ext-find-target" });
+
+/** Marks every occurrence on screen (the visible ranges) except the cursor cell. */
+function buildMarks(view: EditorView): DecorationSet {
+  const search = view.state.field(searchField);
+  if (!search) return Decoration.none;
+  const segments: TextSegment[] = view.visibleRanges.map((range) => ({
+    from: range.from,
+    text: view.state.sliceDoc(range.from, range.to),
+  }));
+  const marks = finder
+    .find(segments, search.char)
+    .filter((offset) => offset !== search.cursor)
+    .map((offset) => targetMark.range(offset, offset + search.char.length));
+  return Decoration.set(marks);
+}
+
+const marksPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+
+    constructor(view: EditorView) {
+      this.decorations = buildMarks(view);
+    }
+
+    update(update: ViewUpdate) {
+      const changed =
+        update.docChanged ||
+        update.viewportChanged ||
+        update.startState.field(searchField) !== update.state.field(searchField);
+      if (changed) this.decorations = buildMarks(update.view);
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
+
 export function findHighlightExtension(): Extension {
-  return findTargetField;
+  return [searchField, marksPlugin];
 }
