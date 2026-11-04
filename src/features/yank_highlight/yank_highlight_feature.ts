@@ -23,8 +23,8 @@ export class YankHighlightFeature implements Feature {
 
   enable(bridge: VimBridge): void {
     this.disable();
+    this.notice.start();
     this.unsubscribe = bridge.onYank(({ view, text, headBeforeCommand }) => {
-      this.notice.hide();
       const range = this.locator.locate(view.state.doc.toString(), text, headBeforeCommand);
       if (!range) return;
       this.clear();
@@ -35,6 +35,7 @@ export class YankHighlightFeature implements Feature {
   }
 
   disable(): void {
+    this.notice.stop();
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.clear();
