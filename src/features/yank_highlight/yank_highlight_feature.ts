@@ -4,6 +4,7 @@ import type { Feature } from "../../core/feature";
 import type { Unsubscribe } from "../../core/emitter";
 import type { VimBridge } from "../../core/vim_bridge";
 import { setYankRange, yankHighlightExtension } from "./yank_highlight_extension";
+import { YankNotice } from "./yank_notice";
 import { YankRangeLocator } from "./yank_range_locator";
 
 const FLASH_MS = 500;
@@ -11,6 +12,7 @@ const FLASH_MS = 500;
 export class YankHighlightFeature implements Feature {
   readonly id = "yankHighlight" as const;
   private readonly locator = new YankRangeLocator();
+  private readonly notice = new YankNotice();
   private unsubscribe: Unsubscribe | null = null;
   private timer: number | null = null;
   private lastView: EditorView | null = null;
@@ -22,6 +24,7 @@ export class YankHighlightFeature implements Feature {
   enable(bridge: VimBridge): void {
     this.disable();
     this.unsubscribe = bridge.onYank(({ view, text, headBeforeCommand }) => {
+      this.notice.hide();
       const range = this.locator.locate(view.state.doc.toString(), text, headBeforeCommand);
       if (!range) return;
       this.clear();
