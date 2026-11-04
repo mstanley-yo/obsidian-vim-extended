@@ -1,6 +1,6 @@
 # Page-wide f/F/t/T and ; ,
 
-Status: ready for implementation (all questions resolved).
+Status: implemented 2026-11-04 on develop; not merged, not deployed.
 
 ## Problem
 
