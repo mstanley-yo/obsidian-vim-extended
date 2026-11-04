@@ -106,17 +106,27 @@ describe("FenceSelectionPlanner", () => {
 
   it("single-line selections get the inline wrap", () => {
     const text = "say hello now";
-    expect(applied(text, planner.plan(docOf(text), [{ from: 4, to: 9 }])).text).toBe("say `hello` now");
+    expect(applied(text, planner.plan(docOf(text), [{ from: 4, to: 9 }], false)).text).toBe("say `hello` now");
   });
 
   it("multi-line selections get the fence", () => {
     const text = "one\ntwo\nthree";
-    expect(applied(text, planner.plan(docOf(text), [{ from: 0, to: 7 }])).text).toBe("```\none\ntwo\n```\nthree");
+    expect(applied(text, planner.plan(docOf(text), [{ from: 0, to: 7 }], false)).text).toBe("```\none\ntwo\n```\nthree");
+  });
+
+  it("a linewise selection on one line gets the fence, not the inline wrap", () => {
+    const text = "one\ntwo";
+    expect(applied(text, planner.plan(docOf(text), [{ from: 0, to: 3 }], true)).text).toBe("```\none\n```\ntwo");
+  });
+
+  it("a linewise selection over several lines gets the fence", () => {
+    const text = "one\ntwo\nthree";
+    expect(applied(text, planner.plan(docOf(text), [{ from: 0, to: 7 }], true)).text).toBe("```\none\ntwo\n```\nthree");
   });
 
   it("a block selection gets one fence around its lines", () => {
     const text = "abc\ndef\nghi";
     const ranges = [{ from: 1, to: 2 }, { from: 5, to: 6 }, { from: 9, to: 10 }];
-    expect(applied(text, planner.plan(docOf(text), ranges)).text).toBe("```\nabc\ndef\nghi\n```");
+    expect(applied(text, planner.plan(docOf(text), ranges, false)).text).toBe("```\nabc\ndef\nghi\n```");
   });
 });

@@ -91,6 +91,8 @@ For a selection `[from, to)` in the document:
 - A linewise visual selection (`V`) is always whole lines: `from` is the start of the first line and `to` the end
   of the last line, so the rule above gives the same answer.
 - Multi-line means `first.number !== last.number` after that rule. Single-line means the same line.
+- **Linewise (V) always fences, even on one line** (decision 10). The engine reports it through the action's
+  engine state (`visualLine`), passed to the planner as `linewise`.
 
 ### Edits
 
@@ -192,6 +194,7 @@ both and by the feature, so it lives in its own file.
 | 5 | How the engine is reached | Through the bridge (`registerVisualAction`), like the char motions | Only the bridge touches the engine |
 | 6 | Visual mode after the key | The action exits it with `Vim.exitVisualMode` before the edit | The edit must not fight the engine's selection |
 | 7 | Selection ending at column 0 | The next line is not selected | Matches what the user sees as the selected lines |
+| 10 | Linewise (V) on one line | Fenced, not inline-wrapped | V selects whole lines by definition; the first test on the deployed build showed a one-line V wrapping inline and reading as broken. Charwise one-line selections still wrap inline |
 | 8 | Block selection (Ctrl+V) | Fenced like a multi-line selection, over the lines of all its ranges | User chose it; the lines are what a block means to a reader |
 | 9 | Caret after a multi-line fence | First content line | User chose it: type straight into the block |
 
@@ -212,3 +215,7 @@ None.
   environment limit, not a plugin behaviour; the real Obsidian check is in the README checklist.
 - Not verified in Obsidian: that `window.CodeMirrorAdapter.Vim` exposes `defineAction` and `exitVisualMode`,
   and that the mapping fires for the key in visual mode. The spike in Tests is the check.
+- **Changed after the first deploy:** linewise (V) on one line now fences (decision 10). Found because the vimrc
+  mapping still in `.obsidian.vimrc` took over the key in the engine (probe: the inline wrap ran across the whole
+  linewise selection), and the plugin's one-line V wrapped inline. The vimrc line must be removed for the plugin to
+  own the key.

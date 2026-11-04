@@ -16,9 +16,9 @@ export class FenceSelectionFeature implements Feature {
 
   enable(bridge: VimBridge): void {
     this.disable();
-    this.unsubscribe = bridge.registerVisualAction("g`", ({ view, ranges }) => {
+    this.unsubscribe = bridge.registerVisualAction("g`", ({ view, ranges, linewise }) => {
       if (!view.dom.isConnected) return;
-      const edit = this.planner.plan(view.state.doc, ranges);
+      const edit = this.planner.plan(view.state.doc, ranges, linewise);
       view.dispatch({ changes: edit.changes, selection: { anchor: edit.caret } });
     });
   }

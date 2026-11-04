@@ -18,7 +18,7 @@ export class VimVisualAction {
     if (!vim.defineAction || !vim.mapCommand || !vim.exitVisualMode) return null;
     if (!this.installed.has(keys)) {
       const name = `vimExtendedVisual ${keys}`;
-      vim.defineAction(name, (cm) => this.run(cm, keys, vim));
+      vim.defineAction(name, (cm, _args, engine) => this.run(cm, keys, vim, engine?.visualLine === true));
       vim.mapCommand(keys, "action", name, {}, { context: "visual" });
       this.installed.add(keys);
     }
@@ -28,13 +28,13 @@ export class VimVisualAction {
     };
   }
 
-  private run(cm: VimAdapter, keys: string, vim: VimApi): void {
+  private run(cm: VimAdapter, keys: string, vim: VimApi, linewise: boolean): void {
     const handler = this.handlers.get(keys);
     const view = this.viewOf(cm);
     if (!handler || !view) return;
     // Capture the ranges before the exit collapses the selection.
     const ranges = view.state.selection.ranges.map((range) => ({ from: range.from, to: range.to }));
     vim.exitVisualMode!(cm);
-    handler({ view, ranges });
+    handler({ view, ranges, linewise });
   }
 }

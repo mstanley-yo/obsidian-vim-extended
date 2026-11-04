@@ -39,13 +39,15 @@ export interface VimApi {
     fn: (cm: VimAdapter, head: VimPosition, args: CharMotionArgs, engine?: EngineState, input?: InputState) => VimPosition,
   ): void;
   mapCommand?(keys: string, type: "motion" | "action", name: string, args: object, extra?: { context?: "visual" }): void;
-  defineAction?(name: string, fn: (cm: VimAdapter) => void): void;
+  defineAction?(name: string, fn: (cm: VimAdapter, args: object, engine?: EngineState) => void): void;
   /** Leaves visual mode, as Escape does. */
   exitVisualMode?(cm: VimAdapter): void;
 }
 
 export interface EngineState {
   visualMode?: boolean;
+  /** V (whole lines) rather than v (characters). */
+  visualLine?: boolean;
 }
 
 export interface InputState {

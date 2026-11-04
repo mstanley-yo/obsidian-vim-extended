@@ -71,6 +71,20 @@ describe("visual g` in the real engine", () => {
     expect(head()).toBe("```\n".length);
   });
 
+  it("V w e (a linewise selection over two lines) gets the fence", () => {
+    const { keys, doc } = setup("one\ntwo\nthree\nfour");
+    new FenceSelectionFeature().enable(fakeBridge);
+    keys("V", "w", "e", "g", "`");
+    expect(doc()).toBe("```\none\ntwo\n```\nthree\nfour");
+  });
+
+  it("V on one line gets the fence, not the inline wrap", () => {
+    const { keys, doc } = setup("one\ntwo");
+    new FenceSelectionFeature().enable(fakeBridge);
+    keys("V", "g", "`");
+    expect(doc()).toBe("```\none\n```\ntwo");
+  });
+
   it("a single-line visual selection gets the inline wrap", () => {
     const { keys, doc } = setup("say hello now", 4);
     new FenceSelectionFeature().enable(fakeBridge);
