@@ -144,8 +144,9 @@ export class VimBridge {
     keys: readonly string[],
     previous: string | null,
   ): string | null {
-    if (adapter.state.vim?.insertMode) return previous;
-    const char = this.charSearchCommand.isCharSearch(keys) ? this.lastSearchedChar() : null;
+    // Entering insert mode (i, a, o, ...) is not a char search, so it clears the marks too.
+    const insert = adapter.state.vim?.insertMode === true;
+    const char = !insert && this.charSearchCommand.isCharSearch(keys) ? this.lastSearchedChar() : null;
     // A char search always re-emits (the cursor moved); only repeated clears are dropped.
     if (char === null && previous === null) return previous;
     this.charSearch.emit({
