@@ -28,4 +28,5 @@ Set `VIM_EXTENDED_DEPLOY_DIR` to deploy into another vault. Reload Obsidian (or 
 3. `w`, `j`, `x`, `i` clear the marks; `dfo` / `2fo` / visual `vfo` mark afterwards; `f<Space>` marks spaces; `f` then `Esc` shows nothing.
 4. Two split panes and a newly opened note both work; toggling Vim mode off and on keeps working.
 5. Each feature toggle takes effect without a reload; relative numbers and yank flash look like the old plugins.
+7. `f` and `F` onto a character right after an inline-code backtick land on the character, not the backtick; `t`/`T` still stop on the backtick, one before the match.
 6. The old `relative-line-numbers` and `yank-highlight` plugins are disabled (they would double the gutter and the flash).
