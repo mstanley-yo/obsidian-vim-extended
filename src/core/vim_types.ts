@@ -61,6 +61,8 @@ export interface VimAdapter {
   getCursor(which?: string): VimPosition;
   indexFromPos(pos: VimPosition): number;
   posFromIndex(offset: number): VimPosition;
+  /** Shows a notice at the bottom of the editor; returns the function that closes it. */
+  openNotification?(template: HTMLElement | string, options?: unknown): () => void;
   state: { vim?: VimState };
 }
 
