@@ -2,6 +2,8 @@
 
 Status: implemented 2026-10-21 on develop; not merged, not deployed
 
+> Scope superseded by [page-wide-char-search.md](page-wide-char-search.md): the marks now cover every occurrence on screen (the visible ranges), not only the cursor line.
+
 Supersedes the "find highlight" behaviour in [obsidian-vim-extended.md](obsidian-vim-extended.md)
 (Decisions 1 and 2 there, and the `onPendingCharMotion` part of the bridge).
 
