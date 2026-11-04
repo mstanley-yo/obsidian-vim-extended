@@ -1,6 +1,7 @@
 import { MarkdownView, type App, type Plugin } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { CharSearchCommand } from "./char_search_command";
+import { DocumentPosition } from "./document_position";
 import type { CharSearchResolver } from "./char_search_request";
 import { Emitter, type Unsubscribe } from "./emitter";
 import { LineCharSearch } from "./line_char_search";
@@ -184,7 +185,7 @@ export class VimBridge {
     this.charSearch.emit({
       view,
       char,
-      cursor: char === null ? 0 : adapter.indexFromPos(adapter.getCursor("head")),
+      cursor: char === null ? 0 : DocumentPosition.toOffset(view.state.doc, adapter.getCursor("head")),
     });
     return char;
   }

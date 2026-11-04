@@ -1,5 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import type { CharSearchResolver } from "./char_search_request";
+import { DocumentPosition } from "./document_position";
 import type { CharMotionArgs, VimAdapter, VimApi, VimPosition } from "./vim_types";
 
 const MOTION = "vimExtendedCharSearch";
@@ -43,7 +44,7 @@ export class VimCharSearchMotions {
     const forward = repeating ? args.forward === last.forward : args.forward;
     const till = repeating ? last.increment !== 0 : args.till === true;
     args.inclusive = forward;
-    const cursor = cm.indexFromPos(head);
+    const cursor = DocumentPosition.toOffset(view.state.doc, head);
     const target = this.resolver()({ view, cursor, char, forward, till, count: args.repeat ?? 1 });
 
     if (!repeating) {
@@ -52,6 +53,6 @@ export class VimCharSearchMotions {
       last.forward = args.forward;
       last.selectedCharacter = char;
     }
-    return target === null ? head : cm.posFromIndex(target);
+    return target === null ? head : DocumentPosition.fromOffset(view.state.doc, target);
   }
 }
