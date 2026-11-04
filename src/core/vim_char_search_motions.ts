@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { CharSearchResolver } from "./char_search_request";
 import { DocumentPosition } from "./document_position";
-import type { CharMotionArgs, VimAdapter, VimApi, VimPosition } from "./vim_types";
+import type { CharMotionArgs, EngineState, InputState, VimAdapter, VimApi, VimPosition } from "./vim_types";
 
 const MOTION = "vimExtendedCharSearch";
 
@@ -28,12 +28,19 @@ export class VimCharSearchMotions {
   /** Installs the motion and its mappings. Returns false when the engine lacks the API. */
   install(vim: VimApi): boolean {
     if (!vim.defineMotion || !vim.mapCommand || !vim.getVimGlobalState_) return false;
-    vim.defineMotion(MOTION, (cm, head, args) => this.move(cm, head, args, vim));
+    vim.defineMotion(MOTION, (cm, head, args, engine, input) => this.move(cm, head, args, vim, engine, input));
     for (const [keys, args] of MAPPINGS) vim.mapCommand(keys, "motion", MOTION, args);
     return true;
   }
 
-  private move(cm: VimAdapter, head: VimPosition, args: CharMotionArgs, vim: VimApi): VimPosition {
+  private move(
+    cm: VimAdapter,
+    head: VimPosition,
+    args: CharMotionArgs,
+    vim: VimApi,
+    engine: EngineState | undefined,
+    input: InputState | undefined,
+  ): VimPosition {
     const view = this.viewOf(cm);
     const last = vim.getVimGlobalState_!().lastCharacterSearch;
     const repeating = args.repeatLast === true;
@@ -53,6 +60,19 @@ export class VimCharSearchMotions {
       last.forward = args.forward;
       last.selectedCharacter = char;
     }
+    if (target !== null && !input?.operator && !engine?.visualMode) this.settle(view, target);
     return target === null ? head : DocumentPosition.fromOffset(view.state.doc, target);
+  }
+
+  /**
+   * Obsidian's editor sometimes moves the caret one character back right after the engine places it next to
+   * a hidden inline-code backtick (the first character after the backtick). Setting the target again once the
+   * engine has finished fixes it.
+   */
+  private settle(view: EditorView, target: number): void {
+    queueMicrotask(() => {
+      if (!view.dom.isConnected || view.state.selection.main.head === target) return;
+      view.dispatch({ selection: { anchor: target } });
+    });
   }
 }

@@ -113,6 +113,15 @@ tests/char_search_motions_integration.test.ts edit  f lands on the target after 
   still returns the document's position. That guards the mechanism, not the Obsidian symptom; the manual check does
   the rest.
 - The temporary diagnostic logging was reverted before the commit.
+- **Caret correction (the fix that worked in Obsidian):** the diagnostic showed `f` ending one character back on
+  the backtick while the motion returned the right offset (`target: 41, head after motion: 40`). The engine's
+  position was not the cause; Obsidian moved the caret after the engine set it. The motion now sets the target
+  again once the engine has finished (`VimCharSearchMotions.settle`), but only for a plain normal-mode motion:
+  not when an operator is pending (`d`, `c`, `y` would otherwise land on the wrong offset after the text
+  changed) and not in visual mode (where the selection's anchor must be kept). The regression test simulates the
+  caret being moved back once and checks both the plain motion and the operator case.
+- The exact Obsidian mechanism that moves the caret is not identified; `settle` works around it. If Obsidian
+  changes, or a plugin changes this behaviour, `settle` may become unnecessary.
 
 ## Open questions
 
