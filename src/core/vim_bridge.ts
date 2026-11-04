@@ -1,10 +1,12 @@
 import { MarkdownView, type App, type Plugin } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { CharSearchCommand } from "./char_search_command";
+import { DocumentPosition } from "./document_position";
 import type { CharSearchResolver } from "./char_search_request";
 import { Emitter, type Unsubscribe } from "./emitter";
 import { LineCharSearch } from "./line_char_search";
 import { VimCharSearchMotions } from "./vim_char_search_motions";
+import { VimNoticeFilter, type NoticeLook } from "./vim_notice_filter";
 import type { VimAdapter, VimEditorView } from "./vim_types";
 
 export interface CharSearchEvent {
@@ -36,6 +38,7 @@ export class VimBridge {
   private readonly charSearchCommand = new CharSearchCommand();
   private readonly yank = new Emitter<YankEvent>();
   private readonly views = new WeakMap<VimAdapter, EditorView>();
+  private readonly notices = new VimNoticeFilter();
   private readonly lineCharSearch = new LineCharSearch();
   private readonly charMotions = new VimCharSearchMotions(
     (cm) => this.views.get(cm) ?? null,
@@ -90,6 +93,14 @@ export class VimBridge {
 
   onCharSearch(listener: (e: CharSearchEvent) => void): Unsubscribe {
     return this.charSearch.subscribe(listener);
+  }
+
+  /**
+   * Changes Vim notices whose text matches `pattern` (for example "3 lines yanked") before they are shown:
+   * "hidden" drops them, "plain" keeps them in the normal text colour instead of Vim's red.
+   */
+  styleNotices(pattern: RegExp, look: NoticeLook): Unsubscribe {
+    return this.notices.add(pattern, look);
   }
 
   onYank(listener: (e: YankEvent) => void): Unsubscribe {
@@ -159,12 +170,14 @@ export class VimBridge {
     view.contentDOM.addEventListener("keydown", onKeydown, true);
     adapter.on("vim-keypress", onKeypress as never);
     adapter.on("vim-command-done", onCommandDone as never);
+    const unwrapNotices = this.notices.wrap(adapter);
 
     return {
       detach: () => {
         view.contentDOM.removeEventListener("keydown", onKeydown, true);
         adapter.off("vim-keypress", onKeypress as never);
         adapter.off("vim-command-done", onCommandDone as never);
+        unwrapNotices();
         if (lastChar !== null) this.charSearch.emit({ view, char: null, cursor: 0 });
       },
     };
@@ -184,7 +197,7 @@ export class VimBridge {
     this.charSearch.emit({
       view,
       char,
-      cursor: char === null ? 0 : adapter.indexFromPos(adapter.getCursor("head")),
+      cursor: char === null ? 0 : DocumentPosition.toOffset(view.state.doc, adapter.getCursor("head")),
     });
     return char;
   }

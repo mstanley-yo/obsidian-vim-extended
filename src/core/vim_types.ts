@@ -33,8 +33,21 @@ export interface VimApi {
   getRegisterController(): { getRegister(name: string): VimRegister | undefined };
   /** Underscore API, but it is the only place Vim keeps the last f/F/t/T target. */
   getVimGlobalState_?(): { lastCharacterSearch: LastCharacterSearch };
-  defineMotion?(name: string, fn: (cm: VimAdapter, head: VimPosition, args: CharMotionArgs) => VimPosition): void;
+  /** The engine calls motions with its own state as the 4th and 5th arguments (operator, visual mode). */
+  defineMotion?(
+    name: string,
+    fn: (cm: VimAdapter, head: VimPosition, args: CharMotionArgs, engine?: EngineState, input?: InputState) => VimPosition,
+  ): void;
   mapCommand?(keys: string, type: "motion", name: string, args: CharMotionArgs): void;
+}
+
+export interface EngineState {
+  visualMode?: boolean;
+}
+
+export interface InputState {
+  /** Operator waiting for this motion (d, c, y, ...), if any. */
+  operator?: string;
 }
 
 export interface VimState {
@@ -48,6 +61,8 @@ export interface VimAdapter {
   getCursor(which?: string): VimPosition;
   indexFromPos(pos: VimPosition): number;
   posFromIndex(offset: number): VimPosition;
+  /** Shows a notice at the bottom of the editor; returns the function that closes it. */
+  openNotification?(template: HTMLElement | string, options?: unknown): () => void;
   state: { vim?: VimState };
 }
 
