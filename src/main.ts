@@ -4,6 +4,7 @@ import type { Feature, FeatureId } from "./core/feature";
 import { VimBridge } from "./core/vim_bridge";
 import { FindHighlightFeature } from "./features/find_highlight/find_highlight_feature";
 import { PageCharSearchFeature } from "./features/page_char_search/page_char_search_feature";
+import { FenceSelectionFeature } from "./features/fence_selection/fence_selection_feature";
 import { RelativeLineNumbersFeature } from "./features/relative_line_numbers/relative_line_numbers_feature";
 import { YankHighlightFeature } from "./features/yank_highlight/yank_highlight_feature";
 import { VimExtendedSettingTab } from "./settings/vim_extended_setting_tab";
@@ -15,6 +16,7 @@ export default class VimExtendedPlugin extends Plugin {
   private readonly features: Feature[] = [
     new FindHighlightFeature(),
     new PageCharSearchFeature(),
+    new FenceSelectionFeature(),
     new RelativeLineNumbersFeature(),
     new YankHighlightFeature(),
   ];

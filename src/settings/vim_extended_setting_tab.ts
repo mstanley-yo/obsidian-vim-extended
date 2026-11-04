@@ -11,6 +11,10 @@ const LABELS: Record<FeatureId, { name: string; desc: string }> = {
     name: "Page-wide f, F, t, T, ; and ,",
     desc: "Search the characters on screen, not only the cursor line. Off restores Vim's line-bound search.",
   },
+  fenceSelection: {
+    name: "Fence selection (visual g`)",
+    desc: "A multi-line selection gets ``` lines above and below; a single line gets an inline `backtick` wrap.",
+  },
   relativeLineNumbers: {
     name: "Relative line numbers",
     desc: "Replace the line number gutter with Vim-style relative numbers.",
