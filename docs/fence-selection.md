@@ -2,6 +2,8 @@
 
 Status: implemented 2026-11-04 on develop; not merged, not deployed.
 
+> Superseded in layout by [visual-surround.md](visual-surround.md): the fence is now the `g`` entry of the surround table. The g` behaviour described here is unchanged.
+
 ## Problem
 
 The user selects text in visual mode and presses `g`` to wrap it. Today this is a vimrc mapping in
