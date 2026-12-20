@@ -14,6 +14,10 @@ import { YankHighlightFeature } from "./features/yank_highlight/yank_highlight_f
 import { VimModeDisplayFeature } from "./features/vim_mode_status/vim_mode_display_feature";
 import { ChordDisplayFeature } from "./features/vim_mode_status/chord_display_feature";
 import { ObsidianMotions } from "./features/obsidian_motions/obsidian_motions";
+import { JsConfigLoader } from "./js_config/js_config_loader";
+import { VimJsApi } from "./js_config/vim_js_api";
+import { ObsidianCommandHost } from "./js_config/js_config_types";
+import { JsConfigError } from "./js_config/js_config_error";
 import { VimExtendedSettingTab } from "./settings/vim_extended_setting_tab";
 import { mergeSettings, type VimExtendedSettings } from "./settings/vim_extended_settings";
 
@@ -24,6 +28,7 @@ export default class VimExtendedPlugin extends Plugin {
   private clipboard!: ClipboardSync;
   private tabStop!: TabStopOption;
   private vimrc!: VimrcLoader;
+  private jsConfig!: JsConfigLoader;
   private features: Feature[] = [];
   private vimInstalled = false;
   // Mutated in place and re-applied with workspace.updateOptions(); Obsidian keeps this reference.
@@ -41,6 +46,19 @@ export default class VimExtendedPlugin extends Plugin {
       fileName: () => this.vimSettings.vimrcFileName,
       getAdapter: () => this.bridge.activeAdapter(),
       onErrors: (errors) => this.reportVimrcErrors(errors),
+    });
+    const adapter = this.app.vault.adapter;
+    this.jsConfig = new JsConfigLoader({
+      read: async (path) => ((await adapter.exists(path)) ? adapter.read(path) : null),
+      getAdapter: () => this.bridge.activeAdapter(),
+      vim: () =>
+        new VimJsApi({
+          engine: this.engine,
+          activeAdapter: () => this.bridge.activeAdapter(),
+          commands: (this.app as unknown as { commands: ObsidianCommandHost }).commands,
+          onMapError: (message) => new Notice(`vim-extended: mapped function failed: ${message}`, 15000),
+        }).build(),
+      onErrors: (errors) => this.reportJsConfigErrors(errors),
     });
     this.features = [
       new FindHighlightFeature(),
@@ -88,7 +106,18 @@ export default class VimExtendedPlugin extends Plugin {
       this.tabStop.install();
       new ObsidianMotions(this.engine, this.app).install();
     }
-    if (this.vimInstalled) void this.vimrc.load();
+    if (this.vimInstalled) void this.loadConfigs();
+  }
+
+  /** The vimrc first, then init.js, so a mapping defined in both is the JS one. */
+  private async loadConfigs(): Promise<void> {
+    if (await this.vimrc.load()) await this.jsConfig.load();
+  }
+
+  private reportJsConfigErrors(errors: JsConfigError[]): void {
+    const lines = errors.map((e) => `${e.file}:${e.line ?? "?"}: ${e.message}`);
+    for (const line of lines) console.error(`[vim-extended] ${line}`);
+    new Notice(`init.js failed\n${lines.join("\n")}`, 15000);
   }
 
   private reportVimrcErrors(errors: VimrcError[]): void {

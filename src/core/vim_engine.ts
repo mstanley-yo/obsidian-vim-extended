@@ -4,6 +4,8 @@ import type { ExParams, VimAdapter, VimApi, VimMode, VimPosition } from "./vim_t
 export type MotionFn = (cm: VimAdapter, head: VimPosition, repeat: number) => VimPosition;
 export type ActionFn = (cm: VimAdapter, repeat: number) => void;
 
+const EX_PREFIX: Record<VimMode, string> = { normal: "n", insert: "i", visual: "v" };
+
 /**
  * The only code that calls Obsidian's Vim API (`window.CodeMirrorAdapter.Vim`). Everything else asks this
  * class, so a missing or renamed engine method is handled in one place.
@@ -46,10 +48,27 @@ export class VimEngine {
   }
 
   defineAction(name: string, fn: ActionFn, keys: string): void {
-    const vim = this.require("defineAction");
-    if (!vim?.defineAction || !vim.mapCommand) return;
-    vim.defineAction(name, (cm, args) => fn(cm, args?.repeat ?? 1));
-    vim.mapCommand(keys, "action", name, {}, {});
+    this.registerAction(name, fn);
+    this.require("defineAction")?.mapCommand?.(keys, "action", name, {}, {});
+  }
+
+  /** Defines an action without mapping it; `mapAction` maps it per mode. */
+  registerAction(name: string, fn: ActionFn): void {
+    this.require("defineAction")?.defineAction?.(name, (cm, args) => fn(cm, args?.repeat ?? 1));
+  }
+
+  /** Maps `lhs` to an action defined by `registerAction`, in one mode. */
+  mapAction(lhs: string, name: string, mode: VimMode): void {
+    const context = mode === "normal" ? undefined : mode;
+    this.require("mapAction")?.mapCommand?.(lhs, "action", name, {}, context ? { context } : {});
+  }
+
+  /**
+   * Non-recursive mapping in one mode, through the Ex path `nnoremap lhs rhs` (the same path the vimrc uses).
+   * The API object's `noremap` does not create mappings for keys missing from the engine's default map.
+   */
+  mapNonRecursive(cm: VimAdapter, lhs: string, rhs: string, mode: VimMode): void {
+    this.handleEx(cm, `${EX_PREFIX[mode]}noremap ${lhs} ${rhs}`);
   }
 
   unmap(lhs: string, mode: VimMode): void {

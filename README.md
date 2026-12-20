@@ -13,6 +13,24 @@ Obsidian plugin (id `vim-extended`) with three Vim features, each switchable in 
 
 Design: [docs/obsidian-vim-extended.md](docs/obsidian-vim-extended.md).
 
+## JavaScript config
+
+After `.obsidian.vimrc`, the plugin runs `<vault>/.obsidian/vim-extended/init.js` once per session (restart
+after editing). Files it `require`s are read from the same folder (`require("keys")` loads `keys.js`; names
+must be string literals). The config sees a `vim` object:
+
+```js
+vim.opt.clipboard = "unnamedplus";        // any option: set name=value
+vim.opt.number = false;                    // booleans: set nonumber
+vim.keymap.set("n", "go", "o<Esc>k");      // non-recursive; mode "n", "i", "v" or an array
+vim.keymap.set("i", "jk", () => { ... });  // a function runs for the key
+vim.cmd("nunmap Q");                        // any Ex line
+vim.obsidian.command("editor:toggle-bold"); // any Obsidian command id
+```
+
+Errors show the file and line in a notice; mappings defined before the error stay. Trust: the config runs with
+full plugin access. Use only code you wrote or have read. Design: [docs/js-config.md](docs/js-config.md).
+
 ## Develop
 
 ```sh
