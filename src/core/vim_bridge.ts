@@ -19,6 +19,21 @@ export interface CharSearchEvent {
   cursor: number;
 }
 
+export interface ModeChangeEvent {
+  view: EditorView;
+  /** The engine's mode name: normal, insert, visual or replace. */
+  mode: string;
+}
+
+export interface KeypressEvent {
+  view: EditorView;
+  key: string;
+}
+
+export interface CommandDoneEvent {
+  view: EditorView;
+}
+
 export interface YankEvent {
   view: EditorView;
   text: string;
@@ -39,6 +54,9 @@ export class VimBridge {
   private readonly charSearch = new Emitter<CharSearchEvent>();
   private readonly charSearchCommand = new CharSearchCommand();
   private readonly yank = new Emitter<YankEvent>();
+  private readonly modeChange = new Emitter<ModeChangeEvent>();
+  private readonly keypress = new Emitter<KeypressEvent>();
+  private readonly commandDone = new Emitter<CommandDoneEvent>();
   private readonly views = new WeakMap<VimAdapter, EditorView>();
   private readonly notices = new VimNoticeFilter();
   private readonly visualActions = new VimVisualAction((cm) => this.views.get(cm) ?? null);
@@ -124,6 +142,24 @@ export class VimBridge {
     return this.yank.subscribe(listener);
   }
 
+  onModeChange(listener: (e: ModeChangeEvent) => void): Unsubscribe {
+    return this.modeChange.subscribe(listener);
+  }
+
+  onKeypress(listener: (e: KeypressEvent) => void): Unsubscribe {
+    return this.keypress.subscribe(listener);
+  }
+
+  onCommandDone(listener: (e: CommandDoneEvent) => void): Unsubscribe {
+    return this.commandDone.subscribe(listener);
+  }
+
+  /** The adapter (`editor.cm.cm`) of the active Markdown editor, or null when there is none. */
+  activeAdapter(): VimAdapter | null {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    return (view?.editor as unknown as { cm?: VimEditorView } | undefined)?.cm?.cm ?? null;
+  }
+
   private sync(): void {
     const live = new Map<VimAdapter, VimEditorView>();
     this.app.workspace.iterateAllLeaves((leaf) => {
@@ -170,7 +206,9 @@ export class VimBridge {
     const onKeydown = () => {
       headBeforeKey = view.state.selection.main.head;
     };
+    const onModeChange = (e: { mode: string }) => this.modeChange.emit({ view, mode: e.mode });
     const onKeypress = (key: string) => {
+      this.keypress.emit({ view, key });
       keys.push(key);
       if (commandDone) {
         completedKeys = keys;
@@ -180,6 +218,7 @@ export class VimBridge {
       schedule();
     };
     const onCommandDone = () => {
+      this.commandDone.emit({ view });
       commandDone = true;
       schedule();
     };
@@ -187,6 +226,7 @@ export class VimBridge {
     view.contentDOM.addEventListener("keydown", onKeydown, true);
     adapter.on("vim-keypress", onKeypress as never);
     adapter.on("vim-command-done", onCommandDone as never);
+    adapter.on("vim-mode-change", onModeChange as never);
     const unwrapNotices = this.notices.wrap(adapter);
 
     return {
@@ -194,6 +234,7 @@ export class VimBridge {
         view.contentDOM.removeEventListener("keydown", onKeydown, true);
         adapter.off("vim-keypress", onKeypress as never);
         adapter.off("vim-command-done", onCommandDone as never);
+        adapter.off("vim-mode-change", onModeChange as never);
         unwrapNotices();
         if (lastChar !== null) this.charSearch.emit({ view, char: null, cursor: 0 });
       },

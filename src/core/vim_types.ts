@@ -7,6 +7,15 @@ export interface VimPosition {
 
 export interface VimRegister {
   toString(): string;
+  setText?(text: string): void;
+}
+
+/** The modes a mapping can apply to; the engine's own names. */
+export type VimMode = "normal" | "insert" | "visual";
+
+export interface ExParams {
+  args?: string[];
+  argString: string;
 }
 
 /** Arguments the engine passes to a motion; `till` is ours (the engine ignores unknown keys). */
@@ -39,9 +48,21 @@ export interface VimApi {
     fn: (cm: VimAdapter, head: VimPosition, args: CharMotionArgs, engine?: EngineState, input?: InputState) => VimPosition,
   ): void;
   mapCommand?(keys: string, type: "motion" | "action", name: string, args: object, extra?: { context?: "visual" }): void;
-  defineAction?(name: string, fn: (cm: VimAdapter, args: object, engine?: EngineState) => void): void;
+  defineAction?(name: string, fn: (cm: VimAdapter, args: { repeat?: number }, engine?: EngineState) => void): void;
   /** Leaves visual mode, as Escape does. */
   exitVisualMode?(cm: VimAdapter): void;
+  /** Runs one Ex line, e.g. "nnoremap go o<Esc>k" or "set clipboard=unnamed". Throws on a bad line. */
+  handleEx?(cm: VimAdapter, input: string): void;
+  defineEx?(name: string, prefix: string, fn: (cm: VimAdapter, params: ExParams) => void): void;
+  defineOption?(
+    name: string,
+    defaultValue: string | number,
+    type: "string" | "number",
+    aliases: string[],
+    callback?: (value: string | number, cm?: VimAdapter) => void,
+  ): void;
+  map?(lhs: string, rhs: string, ctx: VimMode): void;
+  unmap?(lhs: string, ctx: VimMode): void;
 }
 
 export interface EngineState {
@@ -63,6 +84,8 @@ export interface VimState {
 export interface VimAdapter {
   on(event: string, handler: (...args: never[]) => void): void;
   off(event: string, handler: (...args: never[]) => void): void;
+  getValue(): string;
+  setOption(name: string, value: unknown): void;
   getCursor(which?: string): VimPosition;
   indexFromPos(pos: VimPosition): number;
   posFromIndex(offset: number): VimPosition;
