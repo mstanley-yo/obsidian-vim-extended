@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // Read-only check of the real vault files: every normal-mode key the user's vimrc maps must give the same
-// result after init.js is loaded instead. Skipped when the vault files are absent, so CI still passes.
+// result after init.js is loaded instead. Runs only when VIM_EXTENDED_TEST_VAULT names a vault; otherwise skipped.
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -24,7 +23,8 @@ import { VimJsApi } from "../src/js_config/vim_js_api";
   top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0,
 });
 
-const VAULT = join(homedir(), "<vault>");
+// The vault whose .obsidian.vimrc and .obsidian/vim-extended/init.js are compared. Unset means skipped.
+const VAULT = process.env.VIM_EXTENDED_TEST_VAULT ?? "";
 const VIMRC = join(VAULT, ".obsidian.vimrc");
 const INIT = join(VAULT, ".obsidian", "vim-extended", "init.js");
 const INIT_PATH = ".obsidian/vim-extended/init.js";
@@ -34,7 +34,7 @@ const CURSOR = 4;
 /** Splits a key sequence into Vim key tokens: "<BS>" is one token, "g`iw" is four. */
 const tokens = (keys: string) => keys.match(/<[^>]+>|./g) ?? [];
 
-describe.skipIf(!existsSync(VIMRC) || !existsSync(INIT))("init.js matches the real vimrc", () => {
+describe.skipIf(!VAULT || !existsSync(VIMRC) || !existsSync(INIT))("init.js matches the real vimrc", () => {
   it("every vimrc normal-mode key gives the same result from init.js", async () => {
     const vimrcText = readFileSync(VIMRC, "utf8");
     const lhs = [
