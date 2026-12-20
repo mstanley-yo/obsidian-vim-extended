@@ -1,7 +1,7 @@
 import type { Extension } from "@codemirror/state";
 import type { VimBridge } from "./vim_bridge";
 
-export type FeatureId = "findHighlight" | "pageCharSearch" | "relativeLineNumbers" | "yankHighlight";
+export type FeatureId = "findHighlight" | "pageCharSearch" | "visualSurround" | "relativeLineNumbers" | "yankHighlight";
 
 export interface Feature {
   readonly id: FeatureId;

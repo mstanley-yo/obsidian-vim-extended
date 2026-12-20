@@ -34,6 +34,12 @@ describe("findHighlightExtension", () => {
     expect(t.active()).toBe(true);
   });
 
+  it("marks both cases of a letter", () => {
+    const t = setup("aKk\nK");
+    t.search("k", 0);
+    expect(t.marks()).toEqual(["K", "k", "K"]);
+  });
+
   it("marks nothing when the cursor cell is the only match", () => {
     const t = setup("abc\ndef");
     t.search("a", 0);

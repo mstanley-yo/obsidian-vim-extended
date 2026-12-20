@@ -7,6 +7,8 @@ import { Emitter, type Unsubscribe } from "./emitter";
 import { LineCharSearch } from "./line_char_search";
 import { VimCharSearchMotions } from "./vim_char_search_motions";
 import { VimNoticeFilter, type NoticeLook } from "./vim_notice_filter";
+import { VimVisualAction } from "./vim_visual_action";
+import type { VisualActionHandler } from "./visual_action";
 import type { VimAdapter, VimEditorView } from "./vim_types";
 
 export interface CharSearchEvent {
@@ -39,6 +41,7 @@ export class VimBridge {
   private readonly yank = new Emitter<YankEvent>();
   private readonly views = new WeakMap<VimAdapter, EditorView>();
   private readonly notices = new VimNoticeFilter();
+  private readonly visualActions = new VimVisualAction((cm) => this.views.get(cm) ?? null);
   private readonly lineCharSearch = new LineCharSearch();
   private readonly charMotions = new VimCharSearchMotions(
     (cm) => this.views.get(cm) ?? null,
@@ -76,6 +79,20 @@ export class VimBridge {
    * Makes f/F/t/T/;/, search with `resolver` instead of the cursor line. Unsubscribing restores
    * Vim's line-bound search. The engine mappings stay installed; they fall back to the line.
    */
+  /**
+   * Runs `handler` for a visual-mode key, after the engine has left visual mode. Unsubscribing makes the key do
+   * nothing (the engine has no default for it).
+   */
+  registerVisualAction(keys: string, handler: VisualActionHandler): Unsubscribe {
+    const vim = window.CodeMirrorAdapter?.Vim;
+    const unsubscribe = vim ? this.visualActions.register(vim, keys, handler) : null;
+    if (!unsubscribe) {
+      this.warnOnce(`Vim action API is missing; visual ${keys} is inactive`);
+      return () => {};
+    }
+    return unsubscribe;
+  }
+
   registerCharSearch(resolver: CharSearchResolver): Unsubscribe {
     if (!this.charSearchInstalled) {
       const vim = window.CodeMirrorAdapter?.Vim;
