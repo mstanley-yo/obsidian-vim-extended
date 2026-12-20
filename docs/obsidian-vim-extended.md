@@ -1,6 +1,6 @@
 # obsidian-vim-extended (find highlight + relative line numbers + yank highlight)
 
-Status: implemented 2026-10-21 on develop; not merged, not deployed
+Status: implemented 2026-10-21 on develop and merged to main; not released.
 
 > The find highlight part of this doc (pending-motion detection, first-occurrence targets) is superseded by
 > [find-highlight-after-search.md](find-highlight-after-search.md).

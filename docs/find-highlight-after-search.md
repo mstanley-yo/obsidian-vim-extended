@@ -1,6 +1,6 @@
 # Find highlight: mark the searched character after f/F/t/T (not before)
 
-Status: implemented 2026-10-21 on develop; not merged, not deployed
+Status: implemented 2026-10-21 on develop and merged to main; not released.
 
 > Scope superseded by [page-wide-char-search.md](page-wide-char-search.md): the marks now cover every occurrence on screen (the visible ranges), not only the cursor line.
 

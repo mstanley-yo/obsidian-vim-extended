@@ -1,6 +1,6 @@
 # f/F land on the backtick in front of the target (Obsidian only)
 
-Status: implemented 2026-11-04 on develop; not merged. Deployed to the vault for the user's check only.
+Status: implemented 2026-11-04 on develop and merged to main; not released. Deployed to a vault for a manual check only.
 
 ## Diagnostic result (Obsidian 1.15, run by the user)
 
