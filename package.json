@@ -2,7 +2,8 @@
   "name": "obsidian-vim-extended",
   "version": "0.1.0",
   "private": true,
-  "description": "Vim extras for Obsidian: find highlight, relative line numbers, yank highlight",
+  "license": "MIT",
+  "description": "Vim extras for Obsidian: page-wide f/t search, visual surround, vimrc and init.js config, status bar",
   "main": "main.js",
   "scripts": {
     "build": "tsc --noEmit && node esbuild.config.mjs production",
@@ -21,7 +22,7 @@
     "esbuild": "^0.25.0",
     "eslint": "^9.0.0",
     "jsdom": "^30.1.3",
-    "obsidian": "latest",
+    "obsidian": "1.14.4",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
   }

@@ -3,7 +3,7 @@
   "name": "Vim Extended",
   "version": "0.1.0",
   "minAppVersion": "1.4.0",
-  "description": "Vim extras: pink f/F/t/T target highlight, relative line numbers, yank highlight",
+  "description": "Vim extras: page-wide f/t search with highlights, visual surround, vimrc and init.js config, status bar",
   "author": "Stanley Yo",
-  "isDesktopOnly": false
+  "isDesktopOnly": true
 }
