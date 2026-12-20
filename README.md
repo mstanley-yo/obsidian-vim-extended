@@ -7,6 +7,9 @@ Obsidian plugin (id `vim-extended`) with three Vim features, each switchable in 
 - **Visual surround** - in visual mode, `g`` `g"` `g'` `g(` `g{` `g<` `g[` wrap the selection in that delimiter pair (`g[` wraps each line in `[[ ]]`). Multi-line and linewise selections follow each key's rule; `g`` puts ``` lines above and below. Replaces the visual surround lines in `.obsidian.vimrc`. Design: [docs/visual-surround.md](docs/visual-surround.md).
 - **Relative line numbers** - Vim style gutter: absolute number on the cursor line, distance elsewhere.
 - **Yank highlight** - orange flash on yanked text.
+- **Vimrc** - loads `.obsidian.vimrc` from the vault root once per session (name is configurable; restart after editing). Runs `map`/`noremap`/`unmap` lines, `set clipboard=unnamed|unnamedplus` (yank and paste with the system clipboard) and `set tabstop=N`. A bad line is reported with its number and the rest still loads. Replaces `obsidian-vimrc-support`, which must be disabled: running both doubles every mapping. Design: [docs/vimrc-support.md](docs/vimrc-support.md).
+- **Vim mode and key chord in the status bar** - the mode text (`-- NORMAL --` ...) and the keys of a half-typed command (` g o-`). Texts and each item are in settings.
+- **Obsidian motions** - `]]` `[[` next/previous heading, `gl` `gL` next/previous link, `zj` `zk` move over folds, `gf` follow the link under the cursor. Always on, as before.
 
 Design: [docs/obsidian-vim-extended.md](docs/obsidian-vim-extended.md).
 
@@ -33,3 +36,7 @@ Set `VIM_EXTENDED_DEPLOY_DIR` to deploy into another vault. Reload Obsidian (or 
 7. `fk` reaches both `K` and `k`, and the pink marks show both; `fK` does the same; `;` / `,` keep both cases; accented letters stay exact (`fé` does not reach `É`).
 8. Visual surround: each key wraps a single charwise selection with its pair; `V` on one line and multi-line selections follow the key's rule (`g`` fences them, `g[` wraps each line, the others wrap the whole region); Ctrl+V blocks get one fence with `g``. Remove the visual surround lines (`vnoremap g[`, `g"`, `g'`, `g(`, `g{`, `g<`) from `.obsidian.vimrc` after checking each key.
 9. The old `relative-line-numbers` and `yank-highlight` plugins are disabled (they would double the gutter and the flash).
+10. Vimrc: `obsidian-vimrc-support` is disabled (not both). Restart Obsidian. Every line of `<vault>/.obsidian.vimrc` runs (no notice appears); `go` opens a line below without moving; `g`` on a word wraps it in backticks; `set clipboard=unnamed` then `yy` in Obsidian and paste in another app works, and copying in another app then `p` in Obsidian pastes it.
+11. Vimrc errors: add a line `set nosuchoption=1` to a scratch vimrc, restart: one notice lists the line number and the lines after it still work.
+12. Status bar: mode text changes with `i`, `Esc`, `v`, `R`; typing `g` shows ` g-` and `go` (a vimrc mapping) clears it; the texts in settings change the labels.
+13. Obsidian motions: on a note with a `# heading`, a `[[link]]` and a fenced code block with `# not a heading`, `]]` and `[[` skip the code-block line; `gl` reaches the link; `gf` on a link opens it and the cursor returns to its place; `zj` / `zk` skip a folded section.

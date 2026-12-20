@@ -1,6 +1,6 @@
 import { PluginSettingTab, Setting, type App, type Plugin } from "obsidian";
 import type { FeatureId } from "../core/feature";
-import type { VimExtendedSettings } from "./vim_extended_settings";
+import { DEFAULT_VIMRC_FILE, type VimExtendedSettings, type VimStatusTexts } from "./vim_extended_settings";
 
 const LABELS: Record<FeatureId, { name: string; desc: string }> = {
   findHighlight: {
@@ -23,6 +23,21 @@ const LABELS: Record<FeatureId, { name: string; desc: string }> = {
     name: "Yank highlight",
     desc: "Flash the yanked text.",
   },
+  vimModeDisplay: {
+    name: "Vim mode in status bar",
+    desc: "Show the current Vim mode of the active editor. Texts are set below.",
+  },
+  chordDisplay: {
+    name: "Key chord in status bar",
+    desc: "Show the keys of a half-typed command, such as g o-.",
+  },
+};
+
+const MODE_LABELS: Record<keyof VimStatusTexts, string> = {
+  normal: "Normal mode text",
+  insert: "Insert mode text",
+  visual: "Visual mode text",
+  replace: "Replace mode text",
 };
 
 export class VimExtendedSettingTab extends PluginSettingTab {
@@ -30,7 +45,8 @@ export class VimExtendedSettingTab extends PluginSettingTab {
     app: App,
     plugin: Plugin,
     private readonly settings: VimExtendedSettings,
-    private readonly onChange: (id: FeatureId, enabled: boolean) => Promise<void>,
+    private readonly onToggle: (id: FeatureId, enabled: boolean) => Promise<void>,
+    private readonly save: () => Promise<void>,
   ) {
     super(app, plugin);
   }
@@ -45,7 +61,31 @@ export class VimExtendedSettingTab extends PluginSettingTab {
         .addToggle((toggle) =>
           toggle.setValue(this.settings[id]).onChange(async (value) => {
             this.settings[id] = value;
-            await this.onChange(id, value);
+            await this.onToggle(id, value);
+          }),
+        );
+    }
+
+    new Setting(this.containerEl)
+      .setName("Vimrc file name")
+      .setDesc("Relative to the vault root. Read once per session: restart Obsidian after changing the file.")
+      .addText((text) =>
+        text
+          .setPlaceholder(DEFAULT_VIMRC_FILE)
+          .setValue(this.settings.vimrcFileName)
+          .onChange(async (value) => {
+            this.settings.vimrcFileName = value.trim() || DEFAULT_VIMRC_FILE;
+            await this.save();
+          }),
+      );
+
+    for (const mode of Object.keys(MODE_LABELS) as Array<keyof VimStatusTexts>) {
+      new Setting(this.containerEl)
+        .setName(MODE_LABELS[mode])
+        .addText((text) =>
+          text.setValue(this.settings.vimStatusPromptMap[mode]).onChange(async (value) => {
+            this.settings.vimStatusPromptMap[mode] = value;
+            await this.save();
           }),
         );
     }
