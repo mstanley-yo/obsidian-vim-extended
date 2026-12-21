@@ -7,11 +7,11 @@ import { BundledTitleVim } from "../src/title/bundled_title_vim";
 import { TitleSession, type TitleOutcome } from "../src/title/title_session";
 import type { RenameResult } from "../src/title/title_result";
 
-// jsdom has no layout; CodeMirror measures lines for vertical motions. Same stubs as the other integration tests.
-(Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [];
-(Range.prototype as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect = () => ({
-  top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0,
-});
+// jsdom has no layout. CodeMirror needs a non-empty rect to place the cursor, so every rect is 8x16 px.
+const rect = { top: 0, left: 0, right: 8, bottom: 16, width: 8, height: 16, x: 0, y: 0, toJSON() {} };
+(Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [rect];
+(Range.prototype as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect = () => rect;
+(Element.prototype as unknown as { getBoundingClientRect: () => object }).getBoundingClientRect = () => rect;
 
 const file = { path: "old.md" } as unknown as TFile;
 let sessions: TitleSession[] = [];
@@ -157,6 +157,14 @@ describe("TitleSession", () => {
     await settle();
     expect(h.rename).toHaveBeenCalledTimes(1);
     expect(h.ends).toHaveLength(1);
+  });
+
+  it("insert mode draws a line cursor element, as the note editor does", async () => {
+    const h = start("say hello now");
+    h.press("i");
+    await new Promise((r) => setTimeout(r, 50)); // CodeMirror draws the cursor on its next animation frame
+    // The line cursor is drawn by CodeMirror's drawSelection layer; the blink rule in styles.css needs it.
+    expect(h.view().dom.querySelectorAll(".cm-cursor")).toHaveLength(1);
   });
 
   it("refuses a change that would add a line", () => {
