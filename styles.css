@@ -35,3 +35,29 @@
 .vim-extended-title .cm-editor {
   outline: none;
 }
+
+/*
+ * Title editor cursors match Obsidian's note editor (its own rules are scoped to the note editor, so they do not
+ * reach this one). Normal mode: the cell uses the accent colour. Insert mode: a line cursor that blinks while the
+ * editor has focus. Colours come from Obsidian's variables, so the title follows the theme.
+ */
+.vim-extended-title .cm-fat-cursor {
+  position: absolute;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  white-space: pre;
+}
+.vim-extended-title .cm-editor:not(.cm-focused) .cm-fat-cursor {
+  background: none;
+  outline: 1px solid var(--interactive-accent);
+  color: transparent !important;
+}
+.vim-extended-title .cm-cursor {
+  border-left: 1.2px solid var(--text-normal);
+  margin-left: -0.6px;
+  pointer-events: none;
+}
+.vim-extended-title .cm-editor.cm-focused > .cm-scroller > .cm-cursorLayer {
+  animation: 1.2s steps(1) 0s infinite normal none running cm-blink;
+}

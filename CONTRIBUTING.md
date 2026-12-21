@@ -61,6 +61,9 @@ publish-readiness work, with vault paths written as `<vault>`.
     `tagName` and `isContentEditable` and record them in `docs/note-title-vim.md`. If it is null, the selector is
     wrong for this Obsidian version: fix `INLINE_TITLE_CLASS` and report it.
 
+23. In the `gt` title: the normal-mode cell is the same accent colour as the cell in a note; in insert mode the
+    line cursor blinks while the title has focus, as in a note. Switch the theme (light and dark) and check both.
+
 ## Dot-folder check for init.js
 
 Needed once before the release. It confirms that `app.vault.adapter` reads `.obsidian/vim-extended/init.js`, which
