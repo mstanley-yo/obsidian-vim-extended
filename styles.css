@@ -61,3 +61,15 @@
 .vim-extended-title .cm-editor.cm-focused > .cm-scroller > .cm-cursorLayer {
   animation: 1.2s steps(1) 0s infinite normal none running cm-blink;
 }
+
+/*
+ * The native line cursor is hidden in Vim normal mode (the block cell is used there) and shown in insert mode.
+ * Vim's mode class on the scroller decides which: it is present in normal mode and absent in insert mode. Obsidian's
+ * own rule that hides the native layer in Vim mode is overridden here for the title editor only.
+ */
+.vim-extended-title .cm-scroller > .cm-cursorLayer:not(.cm-vimCursorLayer) {
+  display: block !important;
+}
+.vim-extended-title .cm-scroller.cm-vimMode > .cm-cursorLayer:not(.cm-vimCursorLayer) {
+  display: none !important;
+}
