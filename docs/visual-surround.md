@@ -1,6 +1,6 @@
 # Visual surround: g[ g" g' g( g{ g< and g` in the plugin
 
-Status: implemented 2026-11-04 on develop; not merged, not deployed.
+Status: implemented 2026-11-04 on develop and merged to main; not released.
 
 ## Problem
 

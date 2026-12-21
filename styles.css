@@ -24,3 +24,14 @@
     background-color: rgba(255, 127, 0, 0);
   }
 }
+
+/* The one-line editor that replaces the inline title while it is edited (src/title/title_session.ts). */
+.vim-extended-title .cm-editor,
+.vim-extended-title .cm-scroller,
+.vim-extended-title .cm-content {
+  font: inherit;
+  background: transparent;
+}
+.vim-extended-title .cm-editor {
+  outline: none;
+}

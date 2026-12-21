@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS: VimExtendedSettings = {
   yankHighlight: true,
   vimModeDisplay: true,
   chordDisplay: true,
+  noteTitle: true,
   vimrcFileName: DEFAULT_VIMRC_FILE,
   vimStatusPromptMap: { ...DEFAULT_VIM_STATUS_TEXTS },
 };
@@ -37,6 +38,7 @@ const FEATURE_IDS = [
   "yankHighlight",
   "vimModeDisplay",
   "chordDisplay",
+  "noteTitle",
 ] as const satisfies readonly FeatureId[];
 
 export function mergeSettings(saved: unknown): VimExtendedSettings {

@@ -1,60 +1,84 @@
-# obsidian-vim-extended
+# Vim Extended
 
-Obsidian plugin (id `vim-extended`) with three Vim features, each switchable in Settings -> Vim Extended:
+Vim Extended adds Vim features to Obsidian's built-in Vim key bindings: character search that works across the
+whole screen, highlights for search targets, visual-mode surround, a Vim-style gutter, and your own key mappings
+from a vimrc file or a JavaScript config.
 
-- **Find highlight** - after a character search (`fo`, `Fo`, `to`, `To`, also with counts/operators), every `o` on screen is marked in pink so you can see where `f`, `;` and `,` can reach. Marks stay while you keep using `fFtT ; ,` and clear on any other command, edit, or when you leave the line. Pressing `f` alone shows nothing. Override the colour with `--vim-ext-find-color` in a CSS snippet.
-- **Page-wide f, F, t, T, ; and ,** - the character search looks at the characters on screen, not only the cursor line. Counts, operators (`dfo`, `d;`) and visual mode use it too. Off restores Vim's line-bound search. Design: [docs/page-wide-char-search.md](docs/page-wide-char-search.md).
-- **Visual surround** - in visual mode, `g`` `g"` `g'` `g(` `g{` `g<` `g[` wrap the selection in that delimiter pair (`g[` wraps each line in `[[ ]]`). Multi-line and linewise selections follow each key's rule; `g`` puts ``` lines above and below. Replaces the visual surround lines in `.obsidian.vimrc`. Design: [docs/visual-surround.md](docs/visual-surround.md).
-- **Relative line numbers** - Vim style gutter: absolute number on the cursor line, distance elsewhere.
-- **Yank highlight** - orange flash on yanked text.
-- **Vimrc** - loads `.obsidian.vimrc` from the vault root once per session (name is configurable; restart after editing). Runs `map`/`noremap`/`unmap` lines, `set clipboard=unnamed|unnamedplus` (yank and paste with the system clipboard) and `set tabstop=N`. A bad line is reported with its number and the rest still loads. Replaces `obsidian-vimrc-support`, which must be disabled: running both doubles every mapping. Design: [docs/vimrc-support.md](docs/vimrc-support.md).
-- **Vim mode and key chord in the status bar** - the mode text (`-- NORMAL --` ...) and the keys of a half-typed command (` g o-`). Texts and each item are in settings.
-- **Obsidian motions** - `]]` `[[` next/previous heading, `gl` `gL` next/previous link, `zj` `zk` move over folds, `gf` follow the link under the cursor. Always on, as before.
+It is **desktop only**. Mobile has not been tested.
 
-Design: [docs/obsidian-vim-extended.md](docs/obsidian-vim-extended.md).
+## Requirements
 
-## JavaScript config
+- Obsidian desktop. Turn on Obsidian's own Vim key bindings first (Settings, Editor, Vim key bindings). This plugin
+  adds to that mode; it does not replace it.
+- Disable `obsidian-vimrc-support` if it is on. Both plugins load the same vimrc, so every mapping would run twice.
+- Internal Obsidian objects. Vim Extended reads `window.CodeMirrorAdapter.Vim` and calls
+  `app.commands.executeCommandById`. Obsidian does not document either. An Obsidian update can remove them. If the
+  Vim object is missing, key mappings and the yank highlight stop working and a warning is written to the developer
+  console. Developed against the Obsidian 1.14.4 typings.
 
-After `.obsidian.vimrc`, the plugin runs `<vault>/.obsidian/vim-extended/init.js` once per session (restart
-after editing). Files it `require`s are read from the same folder (`require("keys")` loads `keys.js`; names
-must be string literals). The config sees a `vim` object:
+## Install
 
-```js
-vim.opt.clipboard = "unnamedplus";        // any option: set name=value
-vim.opt.number = false;                    // booleans: set nonumber
-vim.keymap.set("n", "go", "o<Esc>k");      // non-recursive; mode "n", "i", "v" or an array
-vim.keymap.set("i", "jk", () => { ... });  // a function runs for the key
-vim.cmd("nunmap Q");                        // any Ex line
-vim.obsidian.command("editor:toggle-bold"); // any Obsidian command id
-```
+1. Open the GitHub release of this plugin and download `main.js`, `manifest.json` and `styles.css`.
+2. Create the folder `<vault>/.obsidian/plugins/vim-extended/` and copy the three files into it.
+3. Restart Obsidian, then turn on Vim Extended under Settings, Community plugins.
 
-Errors show the file and line in a notice; mappings defined before the error stay. Trust: the config runs with
-full plugin access. Use only code you wrote or have read. Design: [docs/js-config.md](docs/js-config.md).
+## Features
 
-## Develop
+Each feature has a switch under Settings, Vim Extended. Changes take effect without a restart, except the vimrc
+file name and the JavaScript config, which are read once per session.
 
-```sh
-npm install
-npm test          # unit + real-Vim-engine integration tests
-npm run lint
-npm run build     # tsc --noEmit + production bundle -> main.js
-npm run deploy    # build, then copy main.js/manifest.json/styles.css into <vault>/.obsidian/plugins/vim-extended
-```
+- **Find highlight.** After `f`, `F`, `t` or `T`, every matching character on screen is marked in pink, so you can
+  see where `;` and `,` can go. Marks clear on the next command, an edit, or when you leave the line. The colour
+  can be changed with `--vim-ext-find-color` in a CSS snippet.
+- **Page-wide f, F, t, T, ; and ,.** The search looks at every character on screen, not only the cursor line.
+  Counts, operators (`dfo`, `d;`) and visual mode use it too. Turn it off to get Vim's line-bound search back.
+- **Visual surround.** In visual mode, `g`` `g"` `g'` `g(` `g{` `g<` and `g[` wrap the selection in that pair.
+  Multi-line and linewise selections follow each key's rule; `g`` puts a fence line above and below.
+- **Relative line numbers.** The cursor line shows its absolute number, other lines show their distance.
+- **Yank highlight.** A short orange flash on the yanked text.
+- **Vim mode and key chord in the status bar.** The mode (`-- NORMAL --` and so on) and the keys of a half-typed
+  command (for example `g o-`). The texts are set in the settings.
+- **Go to note title (gt).** `gt` in a note opens the note's title for Vim editing: motions, operators, `i`, `x`,
+  `u` work there. `Esc` in normal mode (or clicking elsewhere) leaves the title and renames the note; links are
+  updated. Needs Obsidian's "Show inline title" setting on. Illegal characters and taken names are reported and the
+  title stays open.
+- **Obsidian motions.** `]]` and `[[` move to the next and previous heading; `gl` and `gL` move to the next and
+  previous link; `zj` and `zk` move over folds; `gf` follows the link under the cursor. These are always on.
 
-Set `VIM_EXTENDED_DEPLOY_DIR` to deploy into another vault. Reload Obsidian (or toggle the plugin) after deploying.
+## Custom mappings
 
-## Manual checklist (Obsidian cannot be driven headlessly)
+Two ways to add your own mappings. Both run once per Obsidian session, when the first editor opens.
 
-1. Normal mode: `f` alone shows nothing; `fo` marks every `o` on screen except under the cursor; `;` / `,` keep and refresh the marks; `F`, `t`, `T` the same.
-2. Page-wide: `fo` jumps to an `o` on another line that is on screen; `3fo` the third one; `;` / `,` cross lines; `dfo` deletes across lines; `vfo` extends; an `o` that is off screen is not reached and the cursor stays. Turning the feature off restores line-bound `f`.
-3. `w`, `j`, `x`, `i` clear the marks; `dfo` / `2fo` / visual `vfo` mark afterwards; `f<Space>` marks spaces; `f` then `Esc` shows nothing.
-4. Two split panes and a newly opened note both work; toggling Vim mode off and on keeps working.
-5. Each feature toggle takes effect without a reload; relative numbers and yank flash look like the old plugins.
-6. `f` and `F` onto a character right after an inline-code backtick land on the character, not the backtick; `t`/`T` still stop on the backtick, one before the match.
-7. `fk` reaches both `K` and `k`, and the pink marks show both; `fK` does the same; `;` / `,` keep both cases; accented letters stay exact (`fé` does not reach `É`).
-8. Visual surround: each key wraps a single charwise selection with its pair; `V` on one line and multi-line selections follow the key's rule (`g`` fences them, `g[` wraps each line, the others wrap the whole region); Ctrl+V blocks get one fence with `g``. Remove the visual surround lines (`vnoremap g[`, `g"`, `g'`, `g(`, `g{`, `g<`) from `.obsidian.vimrc` after checking each key.
-9. The old `relative-line-numbers` and `yank-highlight` plugins are disabled (they would double the gutter and the flash).
-10. Vimrc: `obsidian-vimrc-support` is disabled (not both). Restart Obsidian. Every line of `<vault>/.obsidian.vimrc` runs (no notice appears); `go` opens a line below without moving; `g`` on a word wraps it in backticks; `set clipboard=unnamed` then `yy` in Obsidian and paste in another app works, and copying in another app then `p` in Obsidian pastes it.
-11. Vimrc errors: add a line `set nosuchoption=1` to a scratch vimrc, restart: one notice lists the line number and the lines after it still work.
-12. Status bar: mode text changes with `i`, `Esc`, `v`, `R`; typing `g` shows ` g-` and `go` (a vimrc mapping) clears it; the texts in settings change the labels.
-13. Obsidian motions: on a note with a `# heading`, a `[[link]]` and a fenced code block with `# not a heading`, `]]` and `[[` skip the code-block line; `gl` reaches the link; `gf` on a link opens it and the cursor returns to its place; `zj` / `zk` skip a folded section.
+- **Vimrc.** The file `.obsidian.vimrc` in the vault root is read as Vim commands: `map`, `noremap`, `unmap`,
+  `set clipboard=unnamed|unnamedplus` and `set tabstop=N`. The file name is set in the settings. A bad line is
+  reported with its number and the lines after it still load.
+- **JavaScript config.** The file `.obsidian/vim-extended/init.js` in the vault. It runs after the vimrc, so a
+  mapping defined in both is the JavaScript one. Full guide: [docs/init-js-guide.md](docs/init-js-guide.md).
+
+Both files run with full access to Obsidian. Only use code you wrote or have read.
+
+## Settings
+
+- Feature switches: find highlight, page-wide search, visual surround, relative line numbers, yank highlight, Vim
+  mode in the status bar, key chord in the status bar.
+- Status bar texts for normal, insert, visual and replace mode.
+- Vimrc file name (default `.obsidian.vimrc`).
+
+## Troubleshooting
+
+- **A key does nothing.** Check that Obsidian's Vim key bindings are on, and that `obsidian-vimrc-support` is off.
+- **A notice says the vimrc or `init.js` failed.** The notice names the line and the problem. Fix that line and
+  restart Obsidian. Mappings before the error still work.
+- **Mappings from the vimrc run twice.** Turn off `obsidian-vimrc-support`.
+- **Nothing works after an Obsidian update.** See the requirement about internal objects. Report the version of
+  Obsidian and the message in the developer console (`Ctrl+Shift+I` on Windows and Linux, `Cmd+Option+I` on macOS).
+
+## Design notes
+
+Design records for each feature are in [docs/](docs/). They explain why the code is written the way it is.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Developers: see [CONTRIBUTING.md](CONTRIBUTING.md).

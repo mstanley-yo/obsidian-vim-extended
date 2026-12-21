@@ -1,6 +1,6 @@
 # Fence selection: visual g` wraps lines in ``` or inline
 
-Status: implemented 2026-11-04 on develop; not merged, not deployed.
+Status: implemented 2026-11-04 on develop and merged to main; not released.
 
 > Superseded in layout by [visual-surround.md](visual-surround.md): the fence is now the `g`` entry of the surround table. The g` behaviour described here is unchanged.
 

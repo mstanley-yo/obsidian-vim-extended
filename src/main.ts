@@ -1,4 +1,4 @@
-import { Notice, Plugin } from "obsidian";
+import { MarkdownView, Notice, Plugin, type TFile } from "obsidian";
 import type { Extension } from "@codemirror/state";
 import type { Feature, FeatureId } from "./core/feature";
 import { VimBridge } from "./core/vim_bridge";
@@ -14,6 +14,11 @@ import { YankHighlightFeature } from "./features/yank_highlight/yank_highlight_f
 import { VimModeDisplayFeature } from "./features/vim_mode_status/vim_mode_display_feature";
 import { ChordDisplayFeature } from "./features/vim_mode_status/chord_display_feature";
 import { ObsidianMotions } from "./features/obsidian_motions/obsidian_motions";
+import { NoteTitleFeature } from "./title/note_title_feature";
+import { InlineTitleLocator } from "./title/inline_title_locator";
+import { NoteRename } from "./title/note_rename";
+import { TitleSession } from "./title/title_session";
+import { BundledTitleVim } from "./title/bundled_title_vim";
 import { JsConfigLoader } from "./js_config/js_config_loader";
 import { VimJsApi } from "./js_config/vim_js_api";
 import { ObsidianCommandHost } from "./js_config/js_config_types";
@@ -29,6 +34,7 @@ export default class VimExtendedPlugin extends Plugin {
   private tabStop!: TabStopOption;
   private vimrc!: VimrcLoader;
   private jsConfig!: JsConfigLoader;
+  private noteTitle!: NoteTitleFeature;
   private features: Feature[] = [];
   private vimInstalled = false;
   // Mutated in place and re-applied with workspace.updateOptions(); Obsidian keeps this reference.
@@ -60,7 +66,17 @@ export default class VimExtendedPlugin extends Plugin {
         }).build(),
       onErrors: (errors) => this.reportJsConfigErrors(errors),
     });
+    const rename = new NoteRename({ vault: this.app.vault, fileManager: this.app.fileManager });
+    this.noteTitle = new NoteTitleFeature({
+      activeNote: () => this.activeNote(),
+      locator: new InlineTitleLocator(this.app),
+      vim: new BundledTitleVim(),
+      rename: (file, title) => rename.rename(file, title),
+      notify: (message) => new Notice(message, 8000),
+      createSession: (options) => new TitleSession(options),
+    });
     this.features = [
+      this.noteTitle,
       new FindHighlightFeature(),
       new PageCharSearchFeature(),
       new VisualSurroundFeature(),
@@ -105,8 +121,15 @@ export default class VimExtendedPlugin extends Plugin {
       this.clipboard.install();
       this.tabStop.install();
       new ObsidianMotions(this.engine, this.app).install();
+      this.noteTitle.install(this.engine);
     }
     if (this.vimInstalled) void this.loadConfigs();
+  }
+
+  /** The note in the active pane, for `gt`. Null when the active pane is not a Markdown note. */
+  private activeNote(): { file: TFile; view: MarkdownView } | null {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    return view?.file ? { file: view.file, view } : null;
   }
 
   /** The vimrc first, then init.js, so a mapping defined in both is the JS one. */

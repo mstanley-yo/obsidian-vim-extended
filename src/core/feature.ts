@@ -8,7 +8,8 @@ export type FeatureId =
   | "relativeLineNumbers"
   | "yankHighlight"
   | "vimModeDisplay"
-  | "chordDisplay";
+  | "chordDisplay"
+  | "noteTitle";
 
 export interface Feature {
   readonly id: FeatureId;

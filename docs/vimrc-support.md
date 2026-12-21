@@ -1,6 +1,6 @@
 # Vimrc support: port obsidian-vimrc-support into vim-extended
 
-Status: implemented 2026-12-20 on develop; not merged, not deployed.
+Status: implemented 2026-12-20 on develop and merged to main; not released.
 
 ## Problem
 

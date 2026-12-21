@@ -1,6 +1,6 @@
 # JS config: .obsidian/vim-extended/init.js
 
-Status: implemented 2026-12-20 on develop; not merged, not deployed.
+Status: implemented 2026-12-20 on develop and merged to main; not released.
 
 ## Problem
 
@@ -158,8 +158,11 @@ class. A type used by one file alone stays in that file.
 ## Risks and checks
 
 - **Adapter and dot folders.** The plan assumes `app.vault.adapter.read(".obsidian/vim-extended/init.js")` works.
-  The vimrc is read from the vault root, not a dot folder, so this is not yet proven. First implementation step
-  checks it; if it fails, the fallback is Node `fs` through `FileSystemAdapter.getBasePath()`, which is desktop only.
+  Code-level evidence (publish-readiness work, 2026-12-20): the plugin's own `loadData()` / `saveData()` read and
+  write `.obsidian/plugins/<id>/data.json` through the same adapter, so dot-folder reads work for that path. The
+  vault-level check for `init.js` could not be run from the development environment (it needs the Obsidian GUI);
+  it is a manual step in `CONTRIBUTING.md`. Until that step passes, the README does not claim `init.js` works. If
+  it fails, the fallback is Node `fs` through `FileSystemAdapter.getBasePath()`, which is desktop only.
 - **Trust.** Config code can do anything the plugin can. A shared or downloaded `init.js` is code execution.
   Documented in the README.
 

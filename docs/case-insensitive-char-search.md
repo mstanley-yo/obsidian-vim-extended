@@ -1,6 +1,6 @@
 # Case-insensitive f/F/t/T
 
-Status: implemented 2026-11-04 on develop; not merged, not deployed.
+Status: implemented 2026-11-04 on develop and merged to main; not released.
 
 ## Problem
 
