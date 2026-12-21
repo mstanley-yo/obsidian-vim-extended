@@ -38,6 +38,10 @@ file name and the JavaScript config, which are read once per session.
 - **Yank highlight.** A short orange flash on the yanked text.
 - **Vim mode and key chord in the status bar.** The mode (`-- NORMAL --` and so on) and the keys of a half-typed
   command (for example `g o-`). The texts are set in the settings.
+- **Go to note title (gt).** `gt` in a note opens the note's title for Vim editing: motions, operators, `i`, `x`,
+  `u` work there. `Esc` in normal mode (or clicking elsewhere) leaves the title and renames the note; links are
+  updated. Needs Obsidian's "Show inline title" setting on. Illegal characters and taken names are reported and the
+  title stays open.
 - **Obsidian motions.** `]]` and `[[` move to the next and previous heading; `gl` and `gL` move to the next and
   previous link; `zj` and `zk` move over folds; `gf` follows the link under the cursor. These are always on.
 

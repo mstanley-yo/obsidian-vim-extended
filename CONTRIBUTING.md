@@ -46,6 +46,21 @@ publish-readiness work, with vault paths written as `<vault>`.
 12. Status bar: mode text changes with `i`, `Esc`, `v`, `R`; typing `g` shows ` g-` and `go` (a vimrc mapping) clears it; the texts in settings change the labels.
 13. Obsidian motions: on a note with a `# heading`, a `[[link]]` and a fenced code block with `# not a heading`, `]]` and `[[` skip the code-block line; `gl` reaches the link; `gf` on a link opens it and the cursor returns to its place; `zj` / `zk` skip a folded section.
 
+14. `gt` in a note: the cursor moves into the title, the title has the same font and size, and the cursor is on its
+    last character.
+15. In the title: `0`, `w`, `b`, `e`, `$`, `x`, `cw`, `i`, `Esc`, `u` behave as in a note.
+16. `Esc` in normal mode: the note is renamed, the tab title changes, a link to the note from another note is
+    updated, and the focus is back in the note body.
+17. Type `a/b` in the title, then `Esc`: a notice names the forbidden character; the title stays open.
+18. Rename to the name of another note, then `Esc`: a notice says the name is taken; the title stays open.
+19. Click into the note body during a title session: the note is renamed.
+20. Turn off Show inline title in Obsidian's settings, press `gt`: a notice says so; no title session starts.
+21. Turn the "Go to note title (gt)" toggle off: `gt` does nothing.
+22. Runtime check of the internal names (`src/title/inline_title_locator.ts`): in the developer console (Ctrl+Shift+I
+    or Cmd+Option+I), run `document.querySelector(".inline-title")` in a note. Expect an element. Then check its
+    `tagName` and `isContentEditable` and record them in `docs/note-title-vim.md`. If it is null, the selector is
+    wrong for this Obsidian version: fix `INLINE_TITLE_CLASS` and report it.
+
 ## Dot-folder check for init.js
 
 Needed once before the release. It confirms that `app.vault.adapter` reads `.obsidian/vim-extended/init.js`, which
