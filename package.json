@@ -12,10 +12,13 @@
     "lint": "eslint src tests",
     "deploy": "npm run build && node scripts/deploy.mjs"
   },
+  "dependencies": {
+    "@replit/codemirror-vim": "6.2.1"
+  },
   "devDependencies": {
+    "@codemirror/commands": "^6.11.1",
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
-    "@replit/codemirror-vim": "^6.2.1",
     "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
