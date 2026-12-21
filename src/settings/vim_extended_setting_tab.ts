@@ -31,6 +31,10 @@ const LABELS: Record<FeatureId, { name: string; desc: string }> = {
     name: "Key chord in status bar",
     desc: "Show the keys of a half-typed command, such as g o-.",
   },
+  noteTitle: {
+    name: "Go to note title (gt)",
+    desc: "gt in a note opens its title for Vim editing. Leaving the title renames the note. Needs Show inline title on.",
+  },
 };
 
 const MODE_LABELS: Record<keyof VimStatusTexts, string> = {
