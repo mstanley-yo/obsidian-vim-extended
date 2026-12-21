@@ -1,6 +1,6 @@
 import { history } from "@codemirror/commands";
 import { EditorSelection, EditorState, Prec } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, drawSelection } from "@codemirror/view";
 import type { TFile } from "obsidian";
 import type { RenameResult } from "./title_result";
 import type { TitleVim } from "./title_vim";
@@ -49,6 +49,8 @@ export class TitleSession {
         selection: EditorSelection.cursor(Math.max(0, this.original.length - 1)),
         extensions: [
           vim.extension(),
+          // Draws the line cursor for insert mode, with the blink; the note editor has it too.
+          drawSelection(),
           // Vim's u reads CodeMirror's history; without it the title has no undo.
           history(),
           // A one-line title: a change that would add a line is refused.
